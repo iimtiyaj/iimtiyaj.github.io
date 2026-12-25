@@ -10,7 +10,7 @@
 <meta property="og:description" content="Welcome to my corner of the digital world.">
 <meta property="og:url" content="https://imtiyaj.com.np">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500&family=Inter:wght@400;500;600&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@400;500;600&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{--ivory:#F4F0E6;--forest:#1C3128;--deep:#12211B;--slate:#3E4B54;--blue:#A9BEC6;--earth:#8A6A4F;--moss:#7E8B5E;--ink:#4F554C;
 --serif:"Cormorant Garamond",Garamond,Georgia,serif;--sans:Inter,system-ui,sans-serif}
@@ -258,14 +258,81 @@ button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 .from-games body::before{display:none}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
+
+/* "Crafted by:" sits close above the right end of the name */
+.hero h1{right:auto;width:max-content;top:calc(24% - 1.3rem)}
+.hero h1 .by{display:block;text-align:right;font:italic 300 1.15rem/1.2 var(--serif);text-shadow:none;letter-spacing:.04em;margin-bottom:2px}
+@media(max-width:760px){.hero h1{right:6vw;width:fit-content;margin-inline:auto;top:calc(23% - 1.3rem)}}
+/* Time zones in pairs on every screen; Kathmandu stays on top */
+#clocks{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6vw}
+.clock:nth-child(even){translate:none}
+.clock:last-child:nth-child(even){grid-column:1/-1;text-align:center}
+@media(max-width:760px){.clock:not(:first-child) .time{font-size:clamp(1.6rem,8vw,2.6rem)}.clock:not(:first-child){text-align:center}}
+.bsdate{display:block;font:400 .72rem/1.3 var(--sans);opacity:.85}
+#calendar,#today{--mint:#8fd5b5;--soft:#e4f4ec;--leaf:#1f6b4f}
+#today{background:#e4f4ec;padding:36px 0}
+#today .wrap{display:flex;flex-wrap:wrap;gap:24px 56px;align-items:center;justify-content:center}
+#today .big{font:300 clamp(2.2rem,6vw,3.6rem)/1.2 var(--serif);color:var(--forest)}
+#today a{color:var(--leaf)}
+.mini{display:grid;grid-template-columns:repeat(7,30px);text-align:center;font-size:.75rem;line-height:30px;background:#fff;border-radius:14px;padding:10px}
+.mini b{font-weight:600;color:var(--leaf)}.mini .isnow{background:var(--mint);border-radius:50%;font-weight:600}.mini .hol{color:#a4433a}
+#calendar{background:linear-gradient(#e4f4ec,#fff)}
+.calbox{background:#fff;border-radius:22px;padding:clamp(10px,3vw,32px);border:1px solid #cfe9dc;box-shadow:0 18px 50px #1f6b4f14}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:14px}
+.bar button,.bar select,.bar input{font:500 .85rem var(--sans);color:var(--forest);background:#fff;border:1px solid #cfe9dc;border-radius:10px;padding:8px 12px;min-height:40px;transition:background .2s}
+.bar button:hover{background:var(--soft)}.bar button[aria-pressed=true]{background:var(--mint);border-color:var(--mint)}
+#cTitle{text-align:center;margin:6px 0 14px}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cgrid .wd{font-size:.72rem;line-height:1.4;padding:6px 0;color:var(--leaf)}
+.cgrid .d{font:inherit;background:#f6fbf8;border:1px solid transparent;border-radius:12px;min-height:66px;padding:5px 2px;color:var(--forest);line-height:1.2;transition:transform .2s,border-color .2s}
+.cgrid .d:hover{transform:translateY(-2px);border-color:var(--mint)}
+.d strong{display:block;font:400 1.55rem/1.2 var(--serif)}.d small{font-size:.68rem;opacity:.7}
+.d.sat strong,.d.hol strong{color:#a4433a}.d.hol{background:var(--soft)}
+.d .dot{display:block;width:5px;height:5px;margin:3px auto 0;border-radius:50%}.d.ev .dot{background:var(--leaf)}
+.cgrid .d.isnow{background:var(--mint)}.cgrid .d.sel{border-color:var(--leaf)}
+#cInfo{margin:16px 0 0;text-align:center;min-height:3.6em;color:var(--forest)}
+.lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-top:40px}
+.lists ul{list-style:none}.lists li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #cfe9dc;line-height:1.5;color:var(--forest)}
+.lists li b{min-width:74px;color:var(--leaf);font-weight:600}.lists li small{display:block;opacity:.7}
+#cNote{margin-top:24px;font-size:.78rem}
+@media(max-width:760px){.lists{grid-template-columns:minmax(0,1fr)}.cgrid{gap:2px}.cgrid .d{min-height:54px;border-radius:8px}.d strong{font-size:1.25rem}.d small{font-size:.6rem}}
+@media(prefers-reduced-motion:no-preference){.cgrid.go{animation:calin .35s ease}@keyframes calin{from{opacity:0;transform:translateX(var(--from,12px))}}}
+header .links{flex-wrap:wrap;justify-content:center;max-width:100%}.lists>div,.calbox{min-width:0}#calendar input,#calendar select{max-width:100%}
+.cgrid .wd div{overflow:hidden}
+#cTitle::first-line{color:var(--forest)}#cTitle{font-size:clamp(1.3rem,4.5vw,1.9rem)}
+@media(max-width:460px){header .links{column-gap:6px}header .links a{font-size:.64rem}header .brand{text-align:center}}
+.lists{align-items:start}
+.drop{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid #cfe9dc;padding:10px 6px;font:inherit;text-align:left}
+.drop i{flex:none;width:10px;height:10px;border:solid #1f6b4f;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .35s}
+.drop[aria-expanded=true] i{transform:translateY(2px) rotate(225deg)}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s ease,visibility .4s}
+.fold>div{overflow:hidden;min-height:0}
+.fold.open{grid-template-rows:1fr;visibility:visible}
+@media(prefers-reduced-motion:reduce){.drop i,.fold{transition:none}}
+.finale{position:relative;background:var(--slate)}
+.finale .flags.end{position:absolute;inset:0 0 auto;background:none}
+.patan{height:clamp(200px,25vw,300px)}
+.patan svg{display:block;width:100%;height:100%}
+@media(prefers-reduced-motion:no-preference){
+.patan .cloud{animation:pcloud 26s ease-in-out infinite alternate}
+.patan .fly{animation:pfly 11s ease-in-out infinite alternate}
+.patan .wing,.patan .flame,.patan .bell,.patan .sun{transform-box:fill-box;transform-origin:center}
+.patan .wing{animation:pflap .7s ease-in-out infinite alternate}
+.patan .flame{transform-origin:bottom;animation:pflame .9s ease-in-out infinite alternate}
+.patan .bell{transform-origin:top;animation:pbell 3s ease-in-out infinite alternate}
+.patan .sun{animation:psun 6s ease-in-out infinite alternate}
+.patan .lit{animation:plit 5s ease-in-out infinite alternate}}
+@keyframes pcloud{to{transform:translateX(90px)}}@keyframes pfly{to{transform:translate(140px,-30px)}}
+@keyframes pflap{to{transform:scaleY(.25)}}@keyframes pflame{to{transform:scale(.75,1.25);opacity:.8}}
+@keyframes pbell{from{transform:rotate(8deg)}to{transform:rotate(-8deg)}}@keyframes psun{to{transform:scale(1.12)}}@keyframes plit{to{fill:#8a6a4f}}
 </style>
 <link rel="prefetch" href="games.html">
 <script>if(location.hash)document.documentElement.classList.add('from-games')</script>
 </head>
 <body>
 <header><nav class="wrap" aria-label="Main">
- <a class="brand" href="#home">Imtiyaj Alam</a>
- <div class="links"><a href="#thoughts">Thoughts</a><a href="#photos">Photographs</a><a href="#play">Play</a><a href="#weather">Weather</a><a href="#time">World Time</a></div>
+ <a class="brand" href="#home">Imtiyaj Alam<span class="bsdate" id="bsNow"></span></a>
+ <div class="links"><a href="#thoughts">Thoughts</a><a href="#photos">Photographs</a><a href="#play">Play</a><a href="#calendar">Calendar</a><a href="#weather">Weather</a><a href="#time">World Time</a></div>
 </nav></header>
 
 <main>
@@ -278,7 +345,7 @@ button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
  </svg>
  <div class="cloud"></div><div class="cloud"></div>
  <svg class="birds" viewBox="0 0 120 50" aria-hidden="true"><path d="M0 20q10-10 16 0q6-10 16 0"/><path d="M44 8q8-8 13 0q5-8 13 0"/><path d="M78 34q7-7 11 0q4-7 11 0"/></svg>
- <h1><span>IMTIYAJ</span> <span>ALAM</span></h1>
+ <h1><small class="by">Crafted by:</small><span>IMTIYAJ</span> <span>ALAM</span></h1>
  <p class="tag">From the land of the Himalayas, welcome to my corner of the digital world.</p>
  <a class="scroll" href="#about">Scroll</a>
 </div>
@@ -307,6 +374,22 @@ button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
  <h2>Games</h2>
  <a class="btn play" href="games.html">Play</a>
 </div></section>
+<section id="calendar"><div class="wrap">
+ <div class="intro"><h2>Nepali Calendar</h2><p>नेपाली पात्रो. Bikram Sambat dates, public holidays and festivals.</p></div>
+ <div class="calbox">
+  <div class="bar"><button id="vBS" aria-pressed="true">नेपाली (BS)</button><button id="vAD" aria-pressed="false">English (AD)</button><button id="cToday">आज · Today</button></div>
+  <div class="bar"><button id="pY" aria-label="Previous year">«</button><button id="pM" aria-label="Previous month">‹</button><select id="cM" aria-label="Month"></select><select id="cY" aria-label="Year"></select><button id="nM" aria-label="Next month">›</button><button id="nY" aria-label="Next year">»</button></div>
+  <h3 id="cTitle" aria-live="polite"></h3>
+  <div class="cgrid" id="cDays"></div>
+  <p id="cInfo" aria-live="polite"></p>
+  <div class="bar"><label for="adIn">AD → BS</label><input type="date" id="adIn"></div>
+  <div class="bar"><span>BS → AD</span><select id="bY" aria-label="BS year"></select><select id="bM" aria-label="BS month"></select><select id="bD" aria-label="BS day"></select></div>
+  <p id="conv" aria-live="polite" style="text-align:center"></p>
+ </div>
+ <div class="lists"><div><h3><button type="button" class="drop" aria-expanded="false" aria-controls="lMonthBox">This month<i aria-hidden="true"></i></button></h3><div class="fold" id="lMonthBox"><div><ul id="lMonth"></ul></div></div></div><div><h3><button type="button" class="drop" aria-expanded="false" aria-controls="lNextBox">Upcoming holidays<i aria-hidden="true"></i></button></h3><div class="fold" id="lNextBox"><div><ul id="lNext"></ul></div></div></div></div>
+ <p id="cNote">2083 BS holidays follow the Ministry of Home Affairs notice in the Nepal Gazette (18 Falgun 2082). Eid, Mohammad Jayanti, Guru Nanak Jayanti and a few local occasions have no date in that notice, so check announcements. Other years show only fixed-date national days. Month lengths after 2083 are provisional until the official calendar is published.</p>
+</div></section>
+
 
 <section id="weather"><div class="wrap air reveal">
  <div><div class="intro"><h2>Weather</h2><p>Live conditions for any town or city.</p></div>
@@ -322,9 +405,9 @@ button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 </div></section>
 </main>
 
-<div class="flags end" aria-hidden="true"><svg viewBox="0 0 100 110" preserveAspectRatio="none"><path d="M0 8Q50 104 100 8"/></svg><i style="left:1.2%;top:10px;background:#3f6792;animation-delay:-0.00s"></i><i style="left:5.1%;top:17px;background:#eee9dc;animation-delay:-0.23s"></i><i style="left:9.0%;top:24px;background:#a4483d;animation-delay:-0.46s"></i><i style="left:12.9%;top:30px;background:#56784e;animation-delay:-0.69s"></i><i style="left:16.8%;top:35px;background:#c99a3b;animation-delay:-0.92s"></i><i style="left:20.7%;top:40px;background:#3f6792;animation-delay:-1.15s"></i><i style="left:24.6%;top:44px;background:#eee9dc;animation-delay:-1.38s"></i><i style="left:28.5%;top:47px;background:#a4483d;animation-delay:-1.61s"></i><i style="left:32.4%;top:50px;background:#56784e;animation-delay:-1.84s"></i><i style="left:36.3%;top:52px;background:#c99a3b;animation-delay:-2.07s"></i><i style="left:40.2%;top:54px;background:#3f6792;animation-delay:-2.30s"></i><i style="left:44.1%;top:55px;background:#eee9dc;animation-delay:-2.53s"></i><i style="left:48.0%;top:56px;background:#a4483d;animation-delay:-2.76s"></i><i style="left:51.9%;top:56px;background:#56784e;animation-delay:-2.99s"></i><i style="left:55.8%;top:55px;background:#c99a3b;animation-delay:-3.22s"></i><i style="left:59.7%;top:54px;background:#3f6792;animation-delay:-3.45s"></i><i style="left:63.6%;top:52px;background:#eee9dc;animation-delay:-3.68s"></i><i style="left:67.5%;top:50px;background:#a4483d;animation-delay:-3.91s"></i><i style="left:71.4%;top:47px;background:#56784e;animation-delay:-4.14s"></i><i style="left:75.3%;top:44px;background:#c99a3b;animation-delay:-4.37s"></i><i style="left:79.2%;top:40px;background:#3f6792;animation-delay:-4.60s"></i><i style="left:83.1%;top:35px;background:#eee9dc;animation-delay:-4.83s"></i><i style="left:87.0%;top:30px;background:#a4483d;animation-delay:-5.06s"></i><i style="left:90.9%;top:24px;background:#56784e;animation-delay:-5.29s"></i><i style="left:94.8%;top:17px;background:#c99a3b;animation-delay:-5.52s"></i></div>
+<div class="finale"><div class="flags end" aria-hidden="true"><svg viewBox="0 0 100 110" preserveAspectRatio="none"><path d="M0 8Q50 104 100 8"/></svg><i style="left:1.2%;top:10px;background:#3f6792;animation-delay:-0.00s"></i><i style="left:5.1%;top:17px;background:#eee9dc;animation-delay:-0.23s"></i><i style="left:9.0%;top:24px;background:#a4483d;animation-delay:-0.46s"></i><i style="left:12.9%;top:30px;background:#56784e;animation-delay:-0.69s"></i><i style="left:16.8%;top:35px;background:#c99a3b;animation-delay:-0.92s"></i><i style="left:20.7%;top:40px;background:#3f6792;animation-delay:-1.15s"></i><i style="left:24.6%;top:44px;background:#eee9dc;animation-delay:-1.38s"></i><i style="left:28.5%;top:47px;background:#a4483d;animation-delay:-1.61s"></i><i style="left:32.4%;top:50px;background:#56784e;animation-delay:-1.84s"></i><i style="left:36.3%;top:52px;background:#c99a3b;animation-delay:-2.07s"></i><i style="left:40.2%;top:54px;background:#3f6792;animation-delay:-2.30s"></i><i style="left:44.1%;top:55px;background:#eee9dc;animation-delay:-2.53s"></i><i style="left:48.0%;top:56px;background:#a4483d;animation-delay:-2.76s"></i><i style="left:51.9%;top:56px;background:#56784e;animation-delay:-2.99s"></i><i style="left:55.8%;top:55px;background:#c99a3b;animation-delay:-3.22s"></i><i style="left:59.7%;top:54px;background:#3f6792;animation-delay:-3.45s"></i><i style="left:63.6%;top:52px;background:#eee9dc;animation-delay:-3.68s"></i><i style="left:67.5%;top:50px;background:#a4483d;animation-delay:-3.91s"></i><i style="left:71.4%;top:47px;background:#56784e;animation-delay:-4.14s"></i><i style="left:75.3%;top:44px;background:#c99a3b;animation-delay:-4.37s"></i><i style="left:79.2%;top:40px;background:#3f6792;animation-delay:-4.60s"></i><i style="left:83.1%;top:35px;background:#eee9dc;animation-delay:-4.83s"></i><i style="left:87.0%;top:30px;background:#a4483d;animation-delay:-5.06s"></i><i style="left:90.9%;top:24px;background:#56784e;animation-delay:-5.29s"></i><i style="left:94.8%;top:17px;background:#c99a3b;animation-delay:-5.52s"></i></div><div class="patan" role="img" aria-label="Animated drawing of Patan Durbar Square, Kathmandu Valley"><svg viewBox="0 200 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#6c5a4c" d="M0 440v-120h280v120z"/><path fill="#1c3128" d="M-14 324l24-30h260l24 30z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M14 374v-30q11-12 22 0v30zM14 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M60 374v-30q11-12 22 0v30zM60 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M106 374v-30q11-12 22 0v30zM106 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M152 374v-30q11-12 22 0v30zM152 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M198 374v-30q11-12 22 0v30zM198 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M244 374v-30q11-12 22 0v30zM244 440v-38h22v38z"/><path fill="#6c5a4c" d="M930 440v-120h270v120z"/><path fill="#1c3128" d="M916 324l24-30h250l24 30z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M944 374v-30q11-12 22 0v30zM944 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M990 374v-30q11-12 22 0v30zM990 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M1036 374v-30q11-12 22 0v30zM1036 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M1082 374v-30q11-12 22 0v30zM1082 440v-38h22v38z"/><path class="lit" fill="#12211b" stroke="#c89658" stroke-width="3" d="M1128 374v-30q11-12 22 0v30zM1128 440v-38h22v38z"/><path fill="#8fa0a8" d="M277.0 440h166v-9h-166z"/><path fill="#75878f" d="M284.0 431h152v-9h-152z"/><path fill="#8fa0a8" d="M291.0 422h138v-9h-138z"/><path fill="#7a624f" d="M317.1 413h85.8v-52h-85.8z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M328.26 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M354.0 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M379.74 407h12v-28.6q-6-7-12 0z"/><path fill="#1c3128" d="M287.2 365Q316.32 355 334.26 335H385.74Q403.68 355 432.8 365Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M295.2 369H424.8"/><path fill="#7a624f" d="M326.2 335h67.60000000000001v-30h-67.60000000000001z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M333.72 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M354.0 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M374.28 329h12v-16.5q-6-7-12 0z"/><path fill="#1c3128" d="M301.5 309Q324.9 299 339.72 279H380.28Q395.1 299 418.5 309Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M309.5 313H410.5"/><path fill="#e2b04a" d="M351 279Q360 269 357 263L360 245L363 263Q360 269 369 279Z"/><path fill="#8fa0a8" d="M432 440h156v-12h-156z"/><path fill="#c5ccb9" d="M442.0 428h136v-7h-136zM442.0 386h136v-6h-136z"/><path fill="#a9bec6" d="M446.0 421h6v-35h-6z"/><path fill="#d8ddcf" d="M441.0 380q8-24 16 0z"/><path fill="#a9bec6" d="M466.3333333333333 421h6v-35h-6z"/><path fill="#d8ddcf" d="M461.3333333333333 380q8-24 16 0z"/><path fill="#a9bec6" d="M486.6666666666667 421h6v-35h-6z"/><path fill="#d8ddcf" d="M481.6666666666667 380q8-24 16 0z"/><path fill="#a9bec6" d="M507.0 421h6v-35h-6z"/><path fill="#d8ddcf" d="M502.0 380q8-24 16 0z"/><path fill="#a9bec6" d="M527.3333333333334 421h6v-35h-6z"/><path fill="#d8ddcf" d="M522.3333333333334 380q8-24 16 0z"/><path fill="#a9bec6" d="M547.6666666666666 421h6v-35h-6z"/><path fill="#d8ddcf" d="M542.6666666666666 380q8-24 16 0z"/><path fill="#a9bec6" d="M568.0 421h6v-35h-6z"/><path fill="#d8ddcf" d="M563.0 380q8-24 16 0z"/><path fill="#c5ccb9" d="M457.0 380h106v-7h-106zM457.0 344h106v-6h-106z"/><path fill="#a9bec6" d="M461.0 373h6v-29h-6z"/><path fill="#d8ddcf" d="M456.0 338q8-24 16 0z"/><path fill="#a9bec6" d="M484.0 373h6v-29h-6z"/><path fill="#d8ddcf" d="M479.0 338q8-24 16 0z"/><path fill="#a9bec6" d="M507.0 373h6v-29h-6z"/><path fill="#d8ddcf" d="M502.0 338q8-24 16 0z"/><path fill="#a9bec6" d="M530.0 373h6v-29h-6z"/><path fill="#d8ddcf" d="M525.0 338q8-24 16 0z"/><path fill="#a9bec6" d="M553.0 373h6v-29h-6z"/><path fill="#d8ddcf" d="M548.0 338q8-24 16 0z"/><path fill="#c5ccb9" d="M472.0 338h76v-7h-76zM472.0 308h76v-6h-76z"/><path fill="#a9bec6" d="M476.0 331h6v-23h-6z"/><path fill="#d8ddcf" d="M471.0 302q8-24 16 0z"/><path fill="#a9bec6" d="M507.0 331h6v-23h-6z"/><path fill="#d8ddcf" d="M502.0 302q8-24 16 0z"/><path fill="#a9bec6" d="M538.0 331h6v-23h-6z"/><path fill="#d8ddcf" d="M533.0 302q8-24 16 0z"/><path fill="#c5ccb9" d="M486 302Q488 242 510 220Q532 242 534 302Z"/><path stroke="#75878f" d="M510 302v-72M498 302q0-40 12-72q12 32 12 72" fill="none"/><path fill="#e2b04a" d="M503 220h14l-7-26z"/><path fill="#8fa0a8" d="M627.0 440h206v-9h-206z"/><path fill="#75878f" d="M634.0 431h192v-9h-192z"/><path fill="#8fa0a8" d="M641.0 422h178v-9h-178z"/><path fill="#7a624f" d="M673.9 413h112.2v-52h-112.2z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M690.34 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M724.0 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M757.66 407h12v-28.6q-6-7-12 0z"/><path fill="#1c3128" d="M634.8 365Q672.88 355 696.34 335H763.66Q787.12 355 825.2 365Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M642.8 369H817.2"/><path fill="#7a624f" d="M685.8 335h88.4v-30h-88.4z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M697.48 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M724.0 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M750.52 329h12v-16.5q-6-7-12 0z"/><path fill="#1c3128" d="M653.5 309Q684.1 299 703.48 279H756.52Q775.9 299 806.5 309Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M661.5 313H798.5"/><path fill="#7a624f" d="M697.7 279h64.6v-30h-64.6z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M704.62 273h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M724.0 273h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M743.38 273h12v-16.5q-6-7-12 0z"/><path fill="#1c3128" d="M672.2 253Q695.3199999999999 243 710.62 223H749.38Q764.6800000000001 243 787.8 253Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M680.2 257H779.8"/><path fill="#e2b04a" d="M721 223Q730 213 727 207L730 189L733 207Q730 213 739 223Z"/><path fill="#8fa0a8" d="M842.0 440h136v-9h-136z"/><path fill="#75878f" d="M849.0 431h122v-9h-122z"/><path fill="#8fa0a8" d="M856.0 422h108v-9h-108z"/><path fill="#7a624f" d="M877.0 413h66.0v-52h-66.0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M884.2 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M904.0 407h12v-28.6q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M923.8 407h12v-28.6q-6-7-12 0z"/><path fill="#1c3128" d="M854.0 365Q876.4 355 890.2 335H929.8Q943.6 355 966.0 365Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M862.0 369H958.0"/><path fill="#7a624f" d="M884.0 335h52.0v-30h-52.0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M888.4 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M904.0 329h12v-16.5q-6-7-12 0z"/><path class="lit" fill="#12211b" stroke="#c89658" d="M919.6 329h12v-16.5q-6-7-12 0z"/><path fill="#1c3128" d="M865.0 309Q883.0 299 894.4 279H925.6Q937.0 299 955.0 309Z"/><path stroke="#d9a441" stroke-width="3" stroke-dasharray="2 6" d="M873.0 313H947.0"/><path fill="#e2b04a" d="M901 279Q910 269 907 263L910 245L913 263Q910 269 919 279Z"/><path fill="#a9bec6" d="M606 440h36v-12h-36zM618 428h12V262h-12zM606 262h36v-9h-36z"/><path fill="#e2b04a" d="M614 253q10-30 20 0zM624 226q22 0 18 22l-6-12z"/><circle fill="#e2b04a" cx="624" cy="226" r="7"/><path fill="#75878f" d="M818 440v-62h8v62zM862 440v-62h8v62zM812 378h64v-9h-64z"/><g class="bell"><path fill="#c9963d" d="M832 408q2-28 12-29q10 1 12 29z"/><circle cx="844" cy="413" r="4" fill="#8a6428"/></g><path fill="#12211b" d="M0 440h1200v60H0z"/><path stroke="#2c4237" fill="none" d="M0 456h1200M0 478h1200M600 440l-40 60M700 440l20 60M480 440l-90 60M820 440l80 60"/><ellipse cx="330" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-0.00s" fill="#ffc24d" d="M330 456q7 9 0 13q-7-4 0-13"/><ellipse cx="387" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-0.23s" fill="#ffc24d" d="M387 456q7 9 0 13q-7-4 0-13"/><ellipse cx="444" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-0.46s" fill="#ffc24d" d="M444 456q7 9 0 13q-7-4 0-13"/><ellipse cx="501" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-0.69s" fill="#ffc24d" d="M501 456q7 9 0 13q-7-4 0-13"/><ellipse cx="558" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-0.92s" fill="#ffc24d" d="M558 456q7 9 0 13q-7-4 0-13"/><ellipse cx="615" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-1.15s" fill="#ffc24d" d="M615 456q7 9 0 13q-7-4 0-13"/><ellipse cx="672" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-1.38s" fill="#ffc24d" d="M672 456q7 9 0 13q-7-4 0-13"/><ellipse cx="729" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-1.61s" fill="#ffc24d" d="M729 456q7 9 0 13q-7-4 0-13"/><ellipse cx="786" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-1.84s" fill="#ffc24d" d="M786 456q7 9 0 13q-7-4 0-13"/><ellipse cx="843" cy="470" rx="7" ry="3" fill="#6b3f25"/><path class="flame" style="animation-delay:-2.07s" fill="#ffc24d" d="M843 456q7 9 0 13q-7-4 0-13"/></svg></div></div>
 <footer>
- <p><a href="https://imtiyaj.com.np">imtiyaj.com.np</a> · <a href="https://www.facebook.com/iimtiyaj/" target="_blank" rel="noopener">Facebook</a></p>
+ <p><a href="https://www.facebook.com/iimtiyaj/" target="_blank" rel="noopener">Facebook</a></p>
  <p class="credit">Created by Imtiyaj Alam.</p>
 </footer>
 
@@ -338,7 +421,7 @@ const POSTS=[
  {date:"Sample",title:"A memory",short:"A small moment worth keeping.",body:"Replace this with your own words."}];
 // Put pictures in a "photos" folder, then set src, e.g. "photos/1.jpg"
 const PHOTOS=[{src:"",caption:"Morning"},{src:"",caption:"Journeys"},{src:"",caption:"Home"},{src:"",caption:"Sky"},{src:"",caption:"Friends"},{src:"",caption:"Little things"}];
-const ZONES=[["Kathmandu","Asia/Kathmandu"],["Dubai","Asia/Dubai"],["Doha","Asia/Qatar"],["Delhi, India","Asia/Kolkata"],["New York","America/New_York"],["Tokyo","Asia/Tokyo"]];
+const ZONES=[["Kathmandu","Asia/Kathmandu"],["Dubai","Asia/Dubai"],["Doha","Asia/Qatar"],["New Delhi","Asia/Kolkata"],["New York","America/New_York"],["Tokyo","Asia/Tokyo"],["Cairo","Africa/Cairo"]];
 /* ================================== */
 
 const $=s=>document.querySelector(s);
@@ -420,6 +503,109 @@ var queued;onScroll();
 const rest=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('paused',!e.isIntersecting)));
 document.querySelectorAll('.hero,.flags,.scene,.me').forEach(n=>rest.observe(n));
 document.querySelectorAll('.scene').forEach(n=>io.observe(n));
+</script>
+<script>
+/* Nepali (Bikram Sambat) calendar */
+(()=>{
+const DATA="132321110102223222101011223321101011232321110012132321110102223222101011223321101011232321110012222322011002223222101011223321101011232321110012222322011011223222101011223321101011232321110012222322011011223222101011232321101011232321110102222322101011223222101011232321110011232321110102222322101011223222101011232321110012132321110102223222101011223231101011232321110012132321110102223222101011223321101011232321110012132322011002223222101011223321101011232321110012222322011011223222101011223321101011232321110012222322011011223222101011232321101011232321110012222322101011223222101011232321110011232321110102222322101011223222101011232321110011232321110102223222101011223231101011232321110012132321110102223222101011223321101011232321110012132322010102223222101011223321101011232321110012222322011002223222101011223321101011232321110012222322011011223222101011232321101011232321110012222322101011223222101011232321110011232321110102222322101011223222101011232321110011232321110102223222101011223222101011223221110111232312110111132321110111223222110111123312110111132321110111132321110111",FIRST=2000,LAST=2090,DAY=864e5,EPOCH=Date.UTC(1943,3,14);
+const M=['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+const MN=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुस','माघ','फागुन','चैत'];
+const A=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const W=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],WN=['आइतबार','सोमबार','मंगलबार','बुधबार','बिहीबार','शुक्रबार','शनिबार'];
+const ne=n=>String(n).replace(/\d/g,d=>'०१२३४५६७८९'[d]);
+/* Verified holidays by BS year: [month, day, English, Nepali, who]. Add 2084 here when the Gazette is published. */
+const H={2083:[
+[1,1,'Nepali New Year','नयाँ वर्ष'],[1,18,'Buddha Jayanti, Ubhauli','बुद्ध जयन्ती, उभौली'],[1,18,"International Workers' Day",'मजदुर दिवस'],
+[2,15,'Republic Day','गणतन्त्र दिवस'],[5,12,'Janai Purnima, Raksha Bandhan','जनै पूर्णिमा, रक्षाबन्धन'],
+[5,13,'Gai Jatra','गाईजात्रा','Kathmandu Valley and Newar community'],[5,19,'Krishna Janmashtami','श्रीकृष्ण जन्माष्टमी'],[5,19,'Gaura Parva','गौरा पर्व','Concerned communities'],
+[5,29,'Haritalika Teej','हरितालिका तीज','Women employees'],[6,3,'Constitution Day','संविधान दिवस'],[6,9,'Indra Jatra','इन्द्रजात्रा','Kathmandu Valley'],[6,18,'Jitiya Parva','जितिया पर्व','Women keeping Jitiya'],
+[6,25,'Ghatasthapana (Dashain begins)','घटस्थापना'],[6,31,'Fulpati','फूलपाती'],[7,1,'Maha Ashtami','महाअष्टमी'],[7,2,'Dashain holiday','दशैं बिदा'],[7,3,'Maha Navami','महानवमी'],[7,4,'Vijaya Dashami','विजया दशमी'],[7,5,'Dashain: Ekadashi','एकादशी'],[7,6,'Dashain: Dwadashi','द्वादशी'],
+[7,22,'Tihar: Laxmi Puja','लक्ष्मी पूजा'],[7,23,'Tihar holiday','तिहार बिदा'],[7,24,'Govardhan Puja, Mha Puja','गोवर्धन पूजा, म्ह पूजा'],[7,25,'Bhai Tika','भाइटीका'],[7,25,'Falgunanda Jayanti','फाल्गुनन्द जयन्ती','Kirat followers'],[7,26,'Tihar holiday','तिहार बिदा'],[7,29,'Chhath Parva','छठ पर्व'],
+[8,17,'Day of Persons with Disabilities','अपाङ्गता दिवस','Employees with disabilities'],[9,9,'Udhauli, Yomari Punhi','उधौली, योमरी पुन्हि'],[9,10,'Christmas Day','क्रिसमस'],[9,15,'Tamu Lhosar','तमु ल्होसार'],[9,27,'Prithvi Jayanti','पृथ्वी जयन्ती'],
+[10,1,'Maghe Sankranti, Maghi','माघे सङ्क्रान्ति'],[10,16,"Martyrs' Day",'सहिद दिवस'],[10,24,'Sonam Lhosar','सोनम ल्होसार'],[10,28,'Basanta Panchami','वसन्त पञ्चमी','Teaching institutions'],
+[11,7,'Democracy Day','प्रजातन्त्र दिवस'],[11,22,'Maha Shivaratri','महाशिवरात्री'],[11,24,"International Women's Day",'महिला दिवस'],[11,25,'Gyalpo Lhosar','ग्याल्पो ल्होसार'],
+[12,7,'Holi (hills and mountains)','फागु पूर्णिमा'],[12,8,'Holi (Terai)','होली (तराई)'],[12,23,'Ghode Jatra','घोडेजात्रा','Kathmandu Valley']]};
+const FIXED=[[1,1,'Nepali New Year','नयाँ वर्ष'],[2,15,'Republic Day','गणतन्त्र दिवस'],[6,3,'Constitution Day','संविधान दिवस'],[9,27,'Prithvi Jayanti','पृथ्वी जयन्ती'],[10,1,'Maghe Sankranti','माघे सङ्क्रान्ति'],[10,16,"Martyrs' Day",'सहिद दिवस'],[11,7,'Democracy Day','प्रजातन्त्र दिवस']];
+
+const len=(y,m)=>29+ +DATA[(y-FIRST)*12+m-1];
+const starts=[];let t=EPOCH;
+for(let y=FIRST;y<=LAST;y++)for(let m=1;m<=12;m++){starts.push(t);t+=len(y,m)*DAY}
+const END=t-DAY;
+const toAD=(y,m,d)=>starts[(y-FIRST)*12+m-1]+(d-1)*DAY;
+const toBS=ms=>{if(ms<EPOCH||ms>END)return null;let lo=0,hi=starts.length-1;while(lo<hi){const c=lo+hi+1>>1;starts[c]<=ms?lo=c:hi=c-1}return{y:FIRST+Math.floor(lo/12),m:lo%12+1,d:(ms-starts[lo])/DAY+1}};
+const events=b=>{if(!b||(b.y<2072&&b.m==6))return[];return(H[b.y]||FIXED).filter(e=>e[0]==b.m&&e[1]==b.d)};
+const parts=ms=>{const x=new Date(ms);return{y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate(),w:x.getUTCDay()}};
+/* today in Nepal, whatever the visitor's time zone */
+const nepalToday=()=>{const p={};new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kathmandu',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date()).forEach(x=>p[x.type]=+x.value);return Date.UTC(p.year,p.month-1,p.day)};
+const adText=ms=>{const a=parts(ms);return`${a.d} ${A[a.m-1]} ${a.y}`};
+const bsText=b=>`${b.d} ${M[b.m-1]} ${b.y}`,neText=b=>`${ne(b.d)} ${MN[b.m-1]} ${ne(b.y)}`;
+const q=id=>document.getElementById(id);
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+
+let today=nepalToday(),mode='BS',sel=today,view;
+const viewOf=ms=>{const x=mode=='BS'?toBS(ms):parts(ms);return{y:x.y,m:x.m}};
+const limits=()=>mode=='BS'?[FIRST,LAST]:[1944,2033];
+const fill=(s,list,val)=>{s.replaceChildren(...list.map(([v,t])=>new Option(t,v)));s.value=val};
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const item=(ms,e)=>{const b=toBS(ms),li=make('li'),box=make('span',0,`${e[3]} · ${e[2]}`);
+ box.append(make('small',0,`${W[parts(ms).w]}, ${adText(ms)}${e[4]?' · '+e[4]:''}`));li.append(make('b',0,`${MN[b.m-1]} ${ne(b.d)}`),box);return li};
+
+function info(ms){const b=toBS(ms),w=parts(ms).w,ev=events(b);
+ q('cInfo').textContent=`${neText(b)}, ${WN[w]} · ${W[w]}, ${adText(ms)}${ev.length?' · '+ev.map(e=>e[3]+' / '+e[2]).join(', '):''}`}
+
+function draw(dir){
+ const {y,m}=view,bsMode=mode=='BS';
+ const first=bsMode?toAD(y,m,1):Date.UTC(y,m-1,1);
+ const n=bsMode?len(y,m):new Date(Date.UTC(y,m,0)).getUTCDate(),last=first+(n-1)*DAY;
+ const [lo,hi]=limits();
+ fill(q('cY'),range(lo,hi).map(v=>[v,bsMode?ne(v):v]),y);
+ fill(q('cM'),(bsMode?MN.map((x,i)=>`${x} · ${M[i]}`):A).map((x,i)=>[i+1,x]),m);
+ const other=bsMode?[parts(first),parts(last)].map(a=>`${A[a.m-1]} ${a.y}`):[toBS(first),toBS(last)].map(b=>`${M[b.m-1]} ${b.y}`);
+ q('cTitle').textContent=`${bsMode?MN[m-1]+' '+ne(y):A[m-1]+' '+y} (${other.join(' – ')})`;
+ const g=q('cDays');g.replaceChildren();
+ W.forEach((w,i)=>{const h=make('div','wd',WN[i].replace('बार',''));h.append(make('div',0,w.slice(0,3)));g.append(h)});
+ for(let i=0;i<parts(first).w;i++)g.append(make('span'));
+ const list=[];
+ for(let ms=first;ms<=last;ms+=DAY){
+  const b=toBS(ms),a=parts(ms),ev=events(b),hol=ev.some(e=>!e[4]);
+  const c=make('button','d'+(a.w==6?' sat':'')+(hol?' hol':'')+(ev.length?' ev':'')+(ms==today?' isnow':'')+(ms==sel?' sel':''));
+  c.type='button';c.setAttribute('aria-label',`${bsText(b)}, ${adText(ms)} ${ev.map(e=>e[2]).join(', ')}`);
+  if(ms==today)c.setAttribute('aria-current','date');
+  c.append(make('strong',0,bsMode?ne(b.d):a.d),make('small',0,bsMode?a.d:ne(b.d)),make('i','dot'));
+  c.onclick=()=>{sel=ms;g.querySelector('.sel')?.classList.remove('sel');c.classList.add('sel');info(ms)};
+  g.append(c);ev.forEach(e=>list.push(item(ms,e)));
+ }
+ if(dir){g.style.setProperty('--from',dir*14+'px');g.classList.remove('go');void g.offsetWidth;g.classList.add('go')}
+ q('lMonth').replaceChildren(...list.length?list:[make('li',0,'No listed holidays this month.')]);
+ info(sel>=first&&sel<=last?sel:(today>=first&&today<=last?today:first));
+}
+function move(step){const [lo,hi]=limits();let i=view.y*12+view.m-1+step;i=Math.min(Math.max(i,lo*12),hi*12+11);view={y:Math.floor(i/12),m:i%12+1};draw(Math.sign(step))}
+q('pM').onclick=()=>move(-1);q('nM').onclick=()=>move(1);q('pY').onclick=()=>move(-12);q('nY').onclick=()=>move(12);
+q('cY').onchange=q('cM').onchange=()=>{view={y:+q('cY').value,m:+q('cM').value};draw(1)};
+const setMode=x=>{if(x==mode)return;const shown=mode=='BS'?toAD(view.y,view.m,15):Date.UTC(view.y,view.m-1,15);mode=x;view=viewOf(shown);q('vBS').setAttribute('aria-pressed',x=='BS');q('vAD').setAttribute('aria-pressed',x=='AD');draw(1)};
+q('vBS').onclick=()=>setMode('BS');q('vAD').onclick=()=>setMode('AD');
+q('cToday').onclick=()=>{sel=today;view=viewOf(today);draw(1)};
+
+/* converters */
+const iso=ms=>new Date(ms).toISOString().slice(0,10);
+q('adIn').min=iso(EPOCH);q('adIn').max=iso(END);
+q('adIn').onchange=()=>{const v=q('adIn').value;if(!v)return;const ms=Date.parse(v),b=toBS(ms);q('conv').textContent=b?`${adText(ms)} = ${bsText(b)} BS (${neText(b)}), ${W[parts(ms).w]}`:'That date is outside the supported range.'};
+const bsConv=()=>{const y=+q('bY').value,m=+q('bM').value,d=Math.min(+q('bD').value,len(y,m));fill(q('bD'),range(1,len(y,m)).map(v=>[v,v]),d);const ms=toAD(y,m,d);q('conv').textContent=`${bsText({y,m,d})} BS = ${W[parts(ms).w]}, ${adText(ms)}`};
+const t0=toBS(today);
+fill(q('bY'),range(FIRST,LAST).map(v=>[v,v]),t0.y);fill(q('bM'),M.map((x,i)=>[i+1,x]),t0.m);fill(q('bD'),range(1,len(t0.y,t0.m)).map(v=>[v,v]),t0.d);
+q('bY').onchange=q('bM').onchange=q('bD').onchange=bsConv;
+
+/* live date, compact widget and upcoming list */
+function live(){const b=toBS(today),w=parts(today).w;
+ q('bsNow').textContent=`${b.d} ${M[b.m-1]} ${b.y}, ${W[w]}`;
+ const next=[];for(let ms=today;ms<=Math.min(END,today+400*DAY)&&next.length<6;ms+=DAY)events(toBS(ms)).forEach(e=>next.length<6&&next.push(item(ms,e)));
+ q('lNext').replaceChildren(...next)}
+view=viewOf(today);live();draw();
+setInterval(()=>{const n=nepalToday();if(n!=today){if(sel==today)sel=n;today=n;live();draw()}},30000);
+})();
+</script>
+<script>
+document.querySelectorAll('.drop').forEach(b=>b.onclick=()=>b.setAttribute('aria-expanded',document.getElementById(b.getAttribute('aria-controls')).classList.toggle('open')));
 </script>
 </body>
 </html>
