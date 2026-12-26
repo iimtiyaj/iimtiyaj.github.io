@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Font Converter · Imtiyaj Alam</title><meta name="description" content="Convert Nepali text between Unicode and legacy fonts.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../tools.css"></head><body>
+<nav><a class="home" href="../../">← Back to Home</a><div><a href="../font-converter/" aria-current=page>Font Converter</a><a href="../files-convert/">JPEG ↔ PDF</a></div></nav>
+<main><h1>Font Converter</h1><p>Convert Nepali text between Unicode and legacy fonts.</p><section><div class="bar"><select id="dir" aria-label="Direction"><option value="u2l">Unicode → Legacy</option><option value="l2u">Legacy → Unicode</option></select><select id="font" aria-label="Legacy font"></select><button id="swap">⇄ Swap</button></div>
+<label for="in">Input</label><textarea id="in" spellcheck="false" placeholder="Type or paste text here"></textarea>
+<div class="bar"><button class="main" id="go">Convert</button><button id="ci">Copy text</button><button id="clr">Clear</button><button id="rst">Reset</button></div>
+<label for="out">Output</label><textarea id="out" readonly></textarea>
+<div class="bar"><button class="main" id="co">Copy output</button></div><p class="note">Legacy output looks like English letters until you apply that font in Word or your design app. Keep English words separate, as the legacy font would turn them into Nepali letters.</p><p id="msg" role="status"></p></section></main>
+<script src="../fonts.js"></script><script src="../convert.js"></script><script src="../text.js"></script></body></html>

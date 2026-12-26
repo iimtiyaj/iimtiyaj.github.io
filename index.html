@@ -85,8 +85,8 @@ dialog form{display:flex;justify-content:space-between;gap:16px;margin-top:12px}
 .small{background:none;border:0;border-bottom:1px solid currentColor;color:inherit;font-size:.82rem;padding:4px 0}
 .wild{height:92vh;max-height:800px;clip-path:polygon(0 8%,30% 2%,62% 9%,100% 0,100% 100%,0 100%)}
 .wild::after{background:linear-gradient(transparent 45%,var(--deep))}
-#play{background:var(--deep);color:#c5ccb9;padding-top:40px}
-#play h2,#play h3{color:var(--ivory)}
+#play,#convert,#files{background:var(--deep);color:#c5ccb9;padding-top:40px}
+:is(#play,#convert,#files) :is(h2,h3){color:var(--ivory)}
 #play .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
 #play .card{background:var(--forest);padding:36px 24px;text-align:center;border-radius:160px 160px 8px 8px;padding-top:64px}
 #play .card:nth-child(2){margin-top:80px;border-radius:8px 90px}
@@ -252,7 +252,8 @@ button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transpare
  100%{top:104%;transform:translateX(calc(var(--x) * .4)) rotate(calc(var(--r) + 180deg)) rotateX(30deg);opacity:0}
 }
 /* games link and smooth page change */
-#play{text-align:center;padding:90px 0}
+#play,#convert,#files{text-align:center;padding:90px 0}
+#convert,#files{border-top:1px solid #f4f0e622}
 .btn.play{background:var(--ivory);color:var(--forest);border-color:var(--ivory);padding:14px 54px;font-size:1rem}
 .btn.play:hover{color:#fff}
 .from-games body::before{display:none}
@@ -325,6 +326,13 @@ header .links{flex-wrap:wrap;justify-content:center;max-width:100%}.lists>div,.c
 @keyframes pcloud{to{transform:translateX(90px)}}@keyframes pfly{to{transform:translate(140px,-30px)}}
 @keyframes pflap{to{transform:scaleY(.25)}}@keyframes pflame{to{transform:scale(.75,1.25);opacity:.8}}
 @keyframes pbell{from{transform:rotate(8deg)}to{transform:rotate(-8deg)}}@keyframes psun{to{transform:scale(1.12)}}@keyframes plit{to{fill:#8a6a4f}}
+.playrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep)}
+.playrow>section{display:flex;align-items:center;justify-content:center}
+.playrow .wrap{width:auto;padding:0 16px}
+.playrow h2{font-size:clamp(1.8rem,3.4vw,3rem);margin-bottom:24px}
+.playrow .btn.play{padding-inline:clamp(20px,3vw,54px);white-space:nowrap}
+#convert,#files{border-top:0;border-left:1px solid #f4f0e622}
+@media(max-width:760px){.playrow{grid-template-columns:minmax(0,1fr)}.playrow>section{padding:52px 0}#convert,#files{border-left:0;border-top:1px solid #f4f0e622}}
 </style>
 <link rel="prefetch" href="games.html">
 <script>if(location.hash)document.documentElement.classList.add('from-games')</script>
@@ -370,10 +378,20 @@ header .links{flex-wrap:wrap;justify-content:center;max-width:100%}.lists>div,.c
 <dialog id="viewer"><img alt=""><form method="dialog"><span></span><button class="small">Close</button></form></dialog>
 
 <figure class="scene wild"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Greater_one-horned_rhinoceros_at_Chitwan.jpg?width=1920" srcset="https://commons.wikimedia.org/wiki/Special:FilePath/Greater_one-horned_rhinoceros_at_Chitwan.jpg?width=960 960w,https://commons.wikimedia.org/wiki/Special:FilePath/Greater_one-horned_rhinoceros_at_Chitwan.jpg?width=1920 1920w" sizes="100vw" alt="Greater one-horned rhinoceros and calf in Chitwan National Park" loading="lazy" onerror="this.remove()"><svg class="grass" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path style="animation-delay:-0.00s" d="M0 90Q2 45 14 12Q12 60 16 90Z"/><path style="animation-delay:-0.37s" d="M20 90Q22 74 41 49Q32 60 36 90Z"/><path style="animation-delay:-0.74s" d="M40 90Q42 68 58 36Q52 60 56 90Z"/><path style="animation-delay:-1.11s" d="M60 90Q62 62 75 23Q72 60 76 90Z"/><path style="animation-delay:-1.48s" d="M80 90Q82 56 102 60Q92 60 96 90Z"/><path style="animation-delay:-1.85s" d="M100 90Q102 50 119 47Q112 60 116 90Z"/><path style="animation-delay:-2.22s" d="M120 90Q122 79 136 34Q132 60 136 90Z"/><path style="animation-delay:-2.59s" d="M140 90Q142 73 163 21Q152 60 156 90Z"/><path style="animation-delay:-2.96s" d="M160 90Q162 67 180 58Q172 60 176 90Z"/><path style="animation-delay:-3.33s" d="M180 90Q182 61 197 45Q192 60 196 90Z"/><path style="animation-delay:-3.70s" d="M200 90Q202 55 214 32Q212 60 216 90Z"/><path style="animation-delay:-0.07s" d="M220 90Q222 49 241 19Q232 60 236 90Z"/><path style="animation-delay:-0.44s" d="M240 90Q242 78 258 56Q252 60 256 90Z"/><path style="animation-delay:-0.81s" d="M260 90Q262 72 275 43Q272 60 276 90Z"/><path style="animation-delay:-1.18s" d="M280 90Q282 66 302 30Q292 60 296 90Z"/><path style="animation-delay:-1.55s" d="M300 90Q302 60 319 17Q312 60 316 90Z"/><path style="animation-delay:-1.92s" d="M320 90Q322 54 336 54Q332 60 336 90Z"/><path style="animation-delay:-2.29s" d="M340 90Q342 48 363 41Q352 60 356 90Z"/><path style="animation-delay:-2.66s" d="M360 90Q362 77 380 28Q372 60 376 90Z"/><path style="animation-delay:-3.03s" d="M380 90Q382 71 397 15Q392 60 396 90Z"/><path style="animation-delay:-3.40s" d="M400 90Q402 65 414 52Q412 60 416 90Z"/><path style="animation-delay:-3.77s" d="M420 90Q422 59 441 39Q432 60 436 90Z"/><path style="animation-delay:-0.14s" d="M440 90Q442 53 458 26Q452 60 456 90Z"/><path style="animation-delay:-0.51s" d="M460 90Q462 47 475 13Q472 60 476 90Z"/><path style="animation-delay:-0.88s" d="M480 90Q482 76 502 50Q492 60 496 90Z"/><path style="animation-delay:-1.25s" d="M500 90Q502 70 519 37Q512 60 516 90Z"/><path style="animation-delay:-1.62s" d="M520 90Q522 64 536 24Q532 60 536 90Z"/><path style="animation-delay:-1.99s" d="M540 90Q542 58 563 61Q552 60 556 90Z"/><path style="animation-delay:-2.36s" d="M560 90Q562 52 580 48Q572 60 576 90Z"/><path style="animation-delay:-2.73s" d="M580 90Q582 46 597 35Q592 60 596 90Z"/><path style="animation-delay:-3.10s" d="M600 90Q602 75 614 22Q612 60 616 90Z"/><path style="animation-delay:-3.47s" d="M620 90Q622 69 641 59Q632 60 636 90Z"/><path style="animation-delay:-3.84s" d="M640 90Q642 63 658 46Q652 60 656 90Z"/><path style="animation-delay:-0.21s" d="M660 90Q662 57 675 33Q672 60 676 90Z"/><path style="animation-delay:-0.58s" d="M680 90Q682 51 702 20Q692 60 696 90Z"/><path style="animation-delay:-0.95s" d="M700 90Q702 45 719 57Q712 60 716 90Z"/><path style="animation-delay:-1.32s" d="M720 90Q722 74 736 44Q732 60 736 90Z"/><path style="animation-delay:-1.69s" d="M740 90Q742 68 763 31Q752 60 756 90Z"/><path style="animation-delay:-2.06s" d="M760 90Q762 62 780 18Q772 60 776 90Z"/><path style="animation-delay:-2.43s" d="M780 90Q782 56 797 55Q792 60 796 90Z"/><path style="animation-delay:-2.80s" d="M800 90Q802 50 814 42Q812 60 816 90Z"/><path style="animation-delay:-3.17s" d="M820 90Q822 79 841 29Q832 60 836 90Z"/><path style="animation-delay:-3.54s" d="M840 90Q842 73 858 16Q852 60 856 90Z"/><path style="animation-delay:-3.91s" d="M860 90Q862 67 875 53Q872 60 876 90Z"/><path style="animation-delay:-0.28s" d="M880 90Q882 61 902 40Q892 60 896 90Z"/><path style="animation-delay:-0.65s" d="M900 90Q902 55 919 27Q912 60 916 90Z"/><path style="animation-delay:-1.02s" d="M920 90Q922 49 936 14Q932 60 936 90Z"/><path style="animation-delay:-1.39s" d="M940 90Q942 78 963 51Q952 60 956 90Z"/><path style="animation-delay:-1.76s" d="M960 90Q962 72 980 38Q972 60 976 90Z"/><path style="animation-delay:-2.13s" d="M980 90Q982 66 997 25Q992 60 996 90Z"/><path style="animation-delay:-2.50s" d="M1000 90Q1002 60 1014 12Q1012 60 1016 90Z"/><path style="animation-delay:-2.87s" d="M1020 90Q1022 54 1041 49Q1032 60 1036 90Z"/><path style="animation-delay:-3.24s" d="M1040 90Q1042 48 1058 36Q1052 60 1056 90Z"/><path style="animation-delay:-3.61s" d="M1060 90Q1062 77 1075 23Q1072 60 1076 90Z"/><path style="animation-delay:-3.98s" d="M1080 90Q1082 71 1102 60Q1092 60 1096 90Z"/><path style="animation-delay:-0.35s" d="M1100 90Q1102 65 1119 47Q1112 60 1116 90Z"/><path style="animation-delay:-0.72s" d="M1120 90Q1122 59 1136 34Q1132 60 1136 90Z"/><path style="animation-delay:-1.09s" d="M1140 90Q1142 53 1163 21Q1152 60 1156 90Z"/><path style="animation-delay:-1.46s" d="M1160 90Q1162 47 1180 58Q1172 60 1176 90Z"/><path style="animation-delay:-1.83s" d="M1180 90Q1182 76 1197 45Q1192 60 1196 90Z"/><path style="animation-delay:-2.20s" d="M1200 90Q1202 70 1214 32Q1212 60 1216 90Z"/></svg><blockquote>Chitwan teaches patience.</blockquote></figure>
+<div class="playrow">
 <section id="play"><div class="wrap reveal">
  <h2>Games</h2>
  <a class="btn play" href="games.html">Play</a>
 </div></section>
+<section id="convert"><div class="wrap reveal">
+ <h2>Convert Text</h2>
+ <a class="btn play" href="tools/font-converter/">Font Converter</a>
+</div></section>
+<section id="files"><div class="wrap reveal">
+ <h2>Files Convert</h2>
+ <a class="btn play" href="tools/files-convert/">JPEG ↔ PDF</a>
+</div></section>
+</div>
 <section id="calendar"><div class="wrap">
  <div class="intro"><h2>Nepali Calendar</h2><p>नेपाली पात्रो. Bikram Sambat dates, public holidays and festivals.</p></div>
  <div class="calbox">
