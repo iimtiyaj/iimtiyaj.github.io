@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-oksXnsrZDt2G2DG1zpFd5ybX6l298UFcZ9BBEEdABAU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Games · Imtiyaj Alam</title>
 <meta name="theme-color" content="#12211B">
@@ -265,6 +267,11 @@ body::before{display:none}
 #play{min-height:100vh;text-align:left;padding:calc(24px + env(safe-area-inset-top)) 0 60px}
 #play h2{text-align:center;margin:20px 0 36px}
 .back{font-size:.85rem;text-decoration:none;display:inline-block;padding:8px 0}
+/* responsive fixes */
+.small,.back{min-height:44px;min-width:44px}
+.back{padding:8px 0;line-height:28px}
+@media(hover:none){.cell:hover{background:var(--deep)}}
+@media(min-width:761px) and (max-width:900px){#play .grid{gap:14px}#play .card{padding-inline:12px}}
 </style>
 </head>
 <body>
@@ -278,6 +285,7 @@ body::before{display:none}
  </div>
 </div></main>
 <script>
+if(top!==self&&/(^|\.)imtiyaj\.com\.np$/.test(location.hostname)){document.documentElement.style.display='none';try{top.location=self.location.href}catch{}}
 const $=s=>document.querySelector(s);
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n};
 
