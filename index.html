@@ -475,6 +475,20 @@ section:has(.calbox) .intro p{line-height:1.5}
  .calbox>.bar:has(#adIn)>label{font-size:.72rem;white-space:nowrap}
  .calbox>.bar:has(#adIn)>input{font-size:.8rem;padding:3px 6px;min-height:34px}
 }
+/* header "Games": stop with the Games section mid-screen, clear of the fixed header */
+#play{scroll-margin-top:max(130px,calc(50vh - 100px));scroll-margin-top:max(130px,calc(50svh - 100px))}
+/* weather: tighter vertical spacing; bottom padding just clears the ridge */
+#weather{padding-top:56px;padding-bottom:calc(clamp(50px,9vw,140px) + 24px)}
+#weather h2{font-size:clamp(2.4rem,5vw,4rem);line-height:1.1;margin-bottom:6px}
+#weather .intro{margin-bottom:14px}
+#weather .air{row-gap:20px}
+#wOut{min-height:0;padding-top:20px;padding-bottom:20px}
+#wOut h3{margin:0}
+#wOut .now{line-height:1;margin:4px 0}
+#wOut .facts{gap:8px;margin-bottom:10px}
+#wOut .facts b{line-height:1.3}
+#wOut .days div{padding:3px 0}
+@media(max-width:760px){#weather{padding-top:40px}}
 </style>
 <link rel="prefetch" href="games.html">
 <script>if(top!==self&&/(^|\.)imtiyaj\.com\.np$/.test(location.hostname)){document.documentElement.style.display='none';try{top.location=self.location.href}catch{}}
@@ -484,7 +498,7 @@ if(location.hash)document.documentElement.classList.add('from-games')</script>
 <body>
 <header><nav class="wrap" aria-label="Main">
  <a class="brand" href="#home">Imtiyaj Alam<span class="bsdate" id="bsNow"></span></a>
- <div class="links"><a href="#thoughts">Thoughts</a><a href="#play">Play</a><a href="#calendar">Calendar</a><a href="#weather">Weather</a><a href="#time">World Time</a></div>
+ <div class="links"><a href="#thoughts">Thoughts</a><a href="#play">Games</a><a href="#calendar">Calendar</a><a href="#weather">Weather</a><a href="#time">World Time</a></div>
 </nav></header>
 
 <main>
