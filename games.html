@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-DTjzd1qQzbvZolWL2/jA39WpBk7IfH0KQAC0wRfcmb4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-67PC34qmb7G5g+4zm7ExIV5QSTyCn97HpvgRcWqu4fc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Games · Imtiyaj Alam</title>
@@ -121,13 +121,15 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .welcome h2{font-size:clamp(1.6rem,4vw,2.5rem)}
 .welcome h2::after{margin:8px auto}
 .welcome p{line-height:1.5}
-#cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;justify-content:center}
+#cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:16px}
 .thumb{aspect-ratio:16/9}
 .thumb canvas{object-fit:cover}
 .meta{padding:12px 16px 14px}
 .meta strong{font-size:1.5rem}
 .meta b{margin-top:8px;padding:4px 24px}
-@media(max-width:600px){#cards{grid-template-columns:minmax(0,320px)}}
+@media(max-width:600px){#cards{gap:8px}.card{border-radius:6px 28px 6px 6px;min-width:0}.meta{padding:8px 7px 10px;overflow-wrap:anywhere}.meta small,.meta em{font-size:.62rem;line-height:1.4}.meta strong{font-size:1.05rem}.meta span{font-size:.68rem;line-height:1.45}.meta b{align-self:stretch;text-align:center;padding:4px 0;font-size:.72rem}}
+.meta small,.meta em{display:none}
+.meta span{margin-bottom:10px}.meta b{margin-top:auto}
 </style>
 </head>
 <body>
@@ -544,7 +546,7 @@ const Dashboard=(()=>{
    key(code,down){if(!down||me().ai)return;if(state==='roll'&&(code==='Space'||code==='Enter'))doRoll();else if(state==='pick'){const k=['Digit1','Digit2','Digit3','Digit4'].indexOf(code);const m=k>=0?moves[k]:(code==='Space'||code==='Enter')?moves[0]:null;if(m)apply(m)}}
   };
  }
- GAMES.push({order:1,id:'ludo',name:'Ludo',cat:'Board',blurb:'Race four tokens home against friends or the computer.',
+ GAMES.push({order:1,id:'ludo',name:'Ludo',cat:'Board',blurb:'Race your tokens home.',
   how:['Tap the dice (or press Space). A 6 releases a token and earns another roll.','Land on a lone rival to send it back and roll again. Stars and start squares are safe; pairs cannot be captured.','Reach the centre with an exact roll. Three 6s in a row forfeits the turn.','Keys 1–4 choose a token.'],
   options:[{k:'players',label:'Players',d:4,v:[[2,'2'],[3,'3'],[4,'4']]},{k:'humans',label:'Human players (the rest are computer)',d:1,v:[[1,'1 vs computer'],[2,'2 local'],[3,'3 local'],[4,'4 local']]}],
   best:()=>{const w=store.get('ludo.wins',0);return w?`Wins against computer: ${w}`:''},
@@ -738,7 +740,7 @@ function clearPath(a,b,list,width,skip){
     if(code==='ArrowLeft'||code==='KeyA')place(striker.x-8);if(code==='ArrowRight'||code==='KeyD')place(striker.x+8)}
   };
  }
- GAMES.push({order:2,id:'carrom',name:'Carrom',cat:'Table',blurb:'Flick the striker, pocket your coins and cover the queen.',
+ GAMES.push({order:2,id:'carrom',name:'Carrom',cat:'Table',blurb:'Flick, pocket and win.',
   how:['Slide the striker along your line (bottom slider or arrow keys).','Drag back from the striker and release to shoot. Longer pull means more power.','Pocket your colour to keep the turn. Cover the red queen with your own coin for +3.','Pocketing the striker is a foul and returns one of your coins.'],
   options:[{k:'mode',label:'Opponent',d:'cpu',v:[['cpu','Computer'],['local','Local 2 players']]},{k:'level',label:'Computer skill',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]}],
   best:()=>{const w=store.get('carrom.wins',0);return w?`Wins against computer: ${w}`:''},
@@ -916,7 +918,7 @@ function clearPath(a,b,list,width,skip){
    }
   };
  }
- GAMES.push({order:3,id:'pool',name:'8 Ball Pool',cat:'Table',blurb:'A full frame of eight ball with fouls, ball in hand and a scoreboard.',
+ GAMES.push({order:3,id:'pool',name:'8 Ball Pool',cat:'Table',blurb:'Classic eight ball.',
   how:['Point with the mouse, or drag on the table, to aim. Nudge with ↺ ↻ or arrow keys.','Set power with the slider (up/down keys), then Strike (Space).','Pot your group (solids or stripes), then the 8. Potting the 8 early or on a foul loses.','Fouls give your opponent ball in hand. Shots do not need to be called.'],
   options:[{k:'mode',label:'Opponent',d:'cpu',v:[['cpu','Computer'],['local','Local 2 players']]},{k:'level',label:'Computer skill',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]}],
   best:()=>{const t=store.get('pool.tally',null);return t?`Frames: ${t[0]} – ${t[1]}`:''},
@@ -1144,7 +1146,7 @@ function clearPath(a,b,list,width,skip){
    }
   };
  }
- GAMES.push({order:4,id:'race',name:'Grand Prix Racing',cat:'Racing',landscape:true,blurb:'Three tracks, five rivals, nitro boost and a chase for the best lap.',
+ GAMES.push({order:4,id:'race',name:'Grand Prix Racing',cat:'Racing',landscape:true,blurb:'Race for the best lap.',
   how:['Desktop: arrows or A D to steer, Down to brake, Space for nitro. Acceleration is automatic.','Phone: touch the car and slide left or right to steer. Use Brake and Nitro. Turn your phone sideways for a wider view.','Ease off in sharp bends, avoid the verges and collect blue N orbs.'],
   options:[{k:'track',label:'Track',d:'himal',v:[['himal','Himalayan Pass'],['terai','Terai Sunset'],['city','Night City']]},{k:'level',label:'Rivals',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]},{k:'laps',label:'Laps',d:3,v:[[2,'2'],[3,'3'],[5,'5']]}],
   best:()=>{const l=Object.entries(TRACKS).map(([k,t])=>{const v=store.get('race.lap.'+k,0);return v?`${t.name} ${v.toFixed(2)}s`:''}).filter(Boolean);return l.length?'Best laps: '+l.join(', '):''},
@@ -1351,7 +1353,7 @@ function clearPath(a,b,list,width,skip){
   };
  }
  const demoStars=makeStars();
- GAMES.push({order:5,id:'shooter',name:'Space Shooter',cat:'Arcade',blurb:'Five stages, five bosses, weapon upgrades and a galaxy to save.',
+ GAMES.push({order:5,id:'shooter',name:'Space Shooter',cat:'Arcade',blurb:'Blast bosses in space.',
   how:['Desktop: WASD or arrows to fly, your ship fires automatically.','Phone: drag anywhere to fly. Your ship fires automatically.','Catch W to upgrade weapons, S for a shield, + to repair and ♥ for a life.','Chain kills quickly to build a combo of up to ×8.'],
   options:[{k:'level',label:'Difficulty',d:'normal',v:[['easy','Cadet'],['normal','Pilot'],['hard','Ace']]}],
   best:()=>{const b=store.get('shooter.best',0);return b?`High score: ${b.toLocaleString()}`:''},
@@ -1466,7 +1468,7 @@ function clearPath(a,b,list,width,skip){
    }
   };
  }
- GAMES.push({order:6,id:'blocks',name:'Block Puzzle',cat:'Puzzle',blurb:'Drag shapes, clear rows and columns, and chain combos.',
+ GAMES.push({order:6,id:'blocks',name:'Block Puzzle',cat:'Puzzle',blurb:'Clear rows and combos.',
   how:['Drag a shape onto the board. Fill a whole row or column to clear it.','Clear several at once, or on consecutive moves, for combo points.','Each level adds stone blocks and trickier shapes. Your game saves automatically.','Keys: 1–3 pick a shape, arrows move, Enter places.'],
   options:[{k:'resume',label:'Saved game',d:'yes',temp:true,v:[['yes','Continue'],['no','Start fresh']]}],
   best:()=>{const b=store.get('blocks.best',0);return b?`Best score: ${b.toLocaleString()}`:''},
@@ -1633,7 +1635,7 @@ const Rules=(()=>{
    }
   };
  }
- GAMES.push({order:7,id:'chess',name:'Chess',cat:'Board',blurb:'Classic chess against the computer or a friend.',
+ GAMES.push({order:7,id:'chess',name:'Chess',cat:'Board',blurb:'Play a friend or computer.',
   how:['Tap a piece to see its legal moves, then tap a square. You can also drag.','Against the computer you play White.','Tap Info to see clocks and moves, and for Undo, Draw, Resign and more.'],
   options:[{k:'mode',label:'Mode',d:'ai',v:[['ai','Play computer'],['pvp','Two players']]},{k:'level',label:'Computer strength',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]}],
   best:()=>'',
