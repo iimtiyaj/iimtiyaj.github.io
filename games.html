@@ -130,13 +130,63 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 @media(max-width:600px){#cards{gap:8px}.card{border-radius:6px 28px 6px 6px;min-width:0}.meta{padding:8px 7px 10px;overflow-wrap:anywhere}.meta small,.meta em{font-size:.62rem;line-height:1.4}.meta strong{font-size:1.05rem}.meta span{font-size:.68rem;line-height:1.45}.meta b{align-self:stretch;text-align:center;padding:4px 0;font-size:.72rem}}
 .meta small,.meta em{display:none}
 .meta span{margin-bottom:10px}.meta b{margin-top:auto}
+/* premium styling */
+body{background:radial-gradient(120% 520px at 50% 0,#1f382d,#12211b 100%) no-repeat,var(--deep)}
+.wrap{width:min(1080px,100% - clamp(24px,8vw,112px))}
+.head{display:block;text-align:center;margin-bottom:32px}
+.head h1{font-size:clamp(3rem,7vw,4.6rem);letter-spacing:.02em}
+.head h1::after{content:"";display:block;width:56px;height:1px;background:var(--gold);margin:14px auto 6px}
+.welcome h2{font-size:clamp(1.25rem,3vw,1.7rem);background:none;color:#d9c59a;padding:0;margin-bottom:4px}
+.welcome h2::after{display:none}
+.welcome p{font-size:.9rem;color:#aab5a0}
+#cards{gap:24px}
+.card{text-align:center;padding:8px;border-radius:10px;border:1px solid #b89a6240;background:linear-gradient(#21392f,#192c24);box-shadow:0 18px 36px -28px #000;transition:border-color .25s,box-shadow .25s}
+.card:hover,.card:focus-visible{translate:none;border-color:var(--gold);box-shadow:0 22px 40px -24px #000}
+.card:active{translate:none}
+.thumb{border-radius:5px}
+.card:hover canvas{scale:1.03}
+.meta{padding:14px 10px 8px}
+.meta strong{font-size:1.65rem;font-weight:500}
+.meta span{font-size:.86rem;color:#aab5a0}
+.meta b{align-self:stretch;padding:8px 0;border-radius:5px;border-color:#b89a6299;color:#e6d3a8;font-weight:500}
+.card:hover b{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.sheet,.sheet .art{border-radius:10px}
+.btn,#chips button,.seg button,.bar button{border-radius:6px}
+.btn:hover,.btn:active{translate:none}
+@media(max-width:600px){#cards{gap:8px}.card{padding:4px;border-radius:8px}.meta{padding:8px 3px 3px}.meta strong{font-size:1.05rem}.meta span{font-size:.68rem}.meta b{padding:5px 0}}
+#cards .card:last-child:nth-child(3n+1){grid-column:2}
+#cards .meta b{align-self:center;padding:4px 28px;border-radius:30px 4px;border-color:var(--ivory);color:var(--ivory);font-weight:600}
+#cards .card:hover b{background:var(--ivory);border-color:var(--ivory);color:var(--forest)}
+@media(max-width:600px){#cards .meta b{align-self:stretch;padding:4px 0}}
+#cards .card{border:4px solid var(--gold)}
+#cards .card:hover,#cards .card:focus-visible{border-color:#e6d3a8}
+@media(max-width:600px){#cards .card{border-width:3px;padding:3px}}
+/* thin leaf frame */
+#cards .card,#cards .card:hover,#cards .card:focus-visible{padding:8px;border:1px solid #b89a62aa;border-radius:44px 6px}
+#cards .card:hover,#cards .card:focus-visible{border-color:#e6d3a8}
+#cards .thumb{border-radius:36px 3px 3px 3px}
+@media(max-width:600px){#cards .card,#cards .card:hover,#cards .card:focus-visible{padding:4px;border-radius:24px 5px}#cards .thumb{border-radius:20px 3px 3px 3px}}
+/* close vertical gaps */
+.head{margin-bottom:14px}
+#cards .thumb{flex:1 0 auto;position:relative}
+#cards .thumb canvas{position:absolute;inset:0;object-fit:cover}
+#cards .meta{flex:0 0 auto;padding-top:8px}
+#cards .meta span{margin-bottom:0}
+#cards .meta b{margin-top:8px}
+/* spacing and left alignment */
+.head{margin-bottom:20px}
+#cards{row-gap:28px}
+#cards .card{text-align:left}
+#cards .meta{gap:6px;padding:14px 12px 10px}
+#cards .meta b{align-self:flex-start;margin-top:12px}
+@media(max-width:600px){#cards{column-gap:8px;row-gap:18px}#cards .meta{padding:11px 6px 6px}#cards .meta b{align-self:stretch}}
 </style>
 </head>
 <body>
 <main id="main"><div class="wrap">
  <a class="back" href="index.html#play">← Back to home</a>
  <div class="head"><h1>Games</h1>
-  <div class="welcome"><h2>Welcome to Imtiyaj’s Game Zone!</h2><p>Enjoy your favourite games,<br>completely free and without annoying ads.</p></div></div>
+  <div class="welcome"><h2>Welcome to Imtiyaj’s Game Zone</h2><p>Enjoy your favourite games,<br>completely free and without annoying ads.</p></div></div>
  <div id="cards"></div>
  <noscript><p>These games need JavaScript.</p></noscript>
 </div></main>
