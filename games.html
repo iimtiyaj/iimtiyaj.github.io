@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-NOEEyxWI66eK6H1ctrn9W0htsvX4Be+YxmchrT8pLTk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-t15NM0PfiTLxDq0NGqCE2nG+RpE3NzVeOKDAlWLOjxw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Games · Imtiyaj Alam</title>
@@ -189,6 +189,15 @@ body{background:radial-gradient(120% 520px at 50% 0,#1f382d,#12211b 100%) no-rep
 .levels .done{border-color:var(--moss)}.levels .now,.garage [aria-pressed=true]{border:2px solid var(--gold)}.levels button:disabled,.garage button:disabled{opacity:.4;cursor:default}
 .garage{display:flex;flex-wrap:wrap;gap:8px}.garage button{padding:6px 14px}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+/* landscape play */
+#stage{touch-action:pan-x pan-y}
+@media(orientation:landscape){.levels.six{grid-template-columns:repeat(6,1fr)}}
+@media(orientation:landscape) and (max-height:500px){#screen{padding-top:calc(52px + env(safe-area-inset-top));padding-bottom:10px}.sheet{padding:16px 20px}.sheet h2{font-size:1.9rem;margin-bottom:6px}.sheet .actions{margin-top:10px}.levels h3,.garage h3{margin-top:4px;font-size:1.2rem}}
+#rotate{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center;background:radial-gradient(circle at 50% 35%,#24453a,#0a130f 75%)}
+#rotate svg{width:110px;height:110px;color:var(--gold);animation:turn 2.4s ease-in-out infinite}
+#rotate p{max-width:17em;font:400 1.6rem/1.35 var(--serif);color:var(--ivory);text-wrap:balance}
+#rotate small{font-size:.8rem;color:#aab5a0;max-width:24em}
+@keyframes turn{0%,20%{transform:rotate(0)}60%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 </style>
 </head>
 <body>
@@ -203,6 +212,12 @@ body{background:radial-gradient(120% 520px at 50% 0,#1f382d,#12211b 100%) no-rep
  <div class="bar"><button id="bClose" type="button" aria-label="Back to arcade">←<span class="wide"> Arcade</span></button><strong id="title"></strong><button id="bSound" type="button" aria-label="Sound">🔊</button><button id="bFull" type="button" aria-label="Full screen" title="Full screen">⛶</button><button id="bPause" type="button" aria-label="Pause" title="Pause">❚❚</button></div>
  <div class="field"><div id="view"><canvas id="cv" role="img" aria-label="Game area"></canvas></div><div id="ctr"></div></div>
  <div id="screen" hidden></div>
+ <div id="rotate" role="alert" hidden>
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="19" y="8" width="26" height="48" rx="5"/><path d="M28 50h8"/></svg>
+  <p>Please rotate your device to landscape mode to enjoy the adventure.</p>
+  <small>If the screen does not turn, switch off rotation lock on your phone.</small>
+  <button class="btn" type="button">Back to Game Zone</button>
+ </div>
 </div>
 <script>
 (()=>{
@@ -324,6 +339,12 @@ const FX=(()=>{
 const Arcade=(()=>{
  const stage=$('#stage'),wrap=$('#view'),cv=$('#cv'),g=cv.getContext('2d'),ctr=$('#ctr'),screen=$('#screen');
  const STEP=1/120;
+ const rotate=$('#rotate'),touchDevice=matchMedia('(pointer: coarse)'),portrait=matchMedia('(orientation: portrait)');
+ /* Android: full screen, then lock sideways. Where locking is unsupported (iPhone, iPad) the rotate overlay is used instead. Must run inside a tap. */
+ function goLandscape(){
+  const o=window.screen.orientation;if(!meta.immersive||!touchDevice.matches||!o?.lock||!stage.requestFullscreen)return;
+  Promise.resolve(document.fullscreenElement||stage.requestFullscreen({navigationUI:'hide'})).then(()=>o.lock('landscape')).catch(()=>{});
+ }
  let meta=null,inst=null,opts={},raf=0,prev=0,acc=0,paused=false,over=false,timers=[],W=600,H=600,scale=1,ox=0,oy=0,dpr=1,cw=0,ch=0;
  const api={
   after(s,fn){timers.push({t:s,fn})},
@@ -356,9 +377,9 @@ const Arcade=(()=>{
   const best=meta.best();if(best)body.push(el('p',{className:'best',textContent:best}));
   show(meta.name,body,[...(meta.only?[['Start',()=>meta.adventure(show,run,intro)]]:[...(meta.adventure?[['Adventure mode',()=>meta.adventure(show,run,intro)]]:[]),['Start game',()=>run({lv:0})]]),['All games',close]]);
  }
- function stop(){sound.hush();FX.clear();cancelAnimationFrame(raf);raf=0;inst?.destroy?.();inst=null;timers=[];ctr.replaceChildren();stage.classList.remove('overlay');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)}
+ function stop(){rotate.hidden=true;sound.hush();FX.clear();cancelAnimationFrame(raf);raf=0;inst?.destroy?.();inst=null;timers=[];ctr.replaceChildren();stage.classList.remove('overlay');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)}
  function run(extra){
-  stop();sound.unlock();screen.hidden=true;document.activeElement?.blur();
+  stop();sound.unlock();goLandscape();screen.hidden=true;document.activeElement?.blur();
   over=false;paused=false;acc=0;
   if(extra&&'lv' in extra)opts.lv=extra.lv;
   inst=meta.create(api,{...opts,...extra});(meta.options||[]).forEach(o=>{if(o.temp)opts[o.k]=o.d});
@@ -380,13 +401,16 @@ const Arcade=(()=>{
  function loop(now){
   raf=requestAnimationFrame(loop);
   const ms=now-prev;acc+=Math.min(.1,ms/1000);prev=now;
+  const turn=!!meta.immersive&&screen.hidden&&touchDevice.matches&&portrait.matches;
+  if(turn===rotate.hidden){rotate.hidden=!turn;if(turn)inst.release?.()}
   if(paused){acc=0;return}
+  if(turn){acc=0;render();return}
   if(Quality.frame(ms))resize(true);
   while(acc>=STEP){tick(STEP);acc-=STEP}
   render();
  }
  function pause(){
-  if(!inst||over||paused)return;paused=true;sound.hush();
+  if(!inst||over||paused)return;paused=true;sound.hush();inst.release?.();
   show('Paused',[el('p',{textContent:meta.name})],[['Resume',resume],['Restart',()=>run()],['Change setup',intro],['All games',close]]);
  }
  function resume(){paused=false;screen.hidden=true;document.activeElement?.blur();prev=performance.now()}
@@ -412,7 +436,7 @@ const Arcade=(()=>{
  addEventListener('keydown',e=>{
   if(stage.hidden||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Escape'){if(!screen.hidden){paused&&!over?resume():close()}else over?0:pause();e.preventDefault();return}
-  if(!screen.hidden||!inst)return;
+  if(!screen.hidden||!inst||!rotate.hidden)return;
   if(e.code==='KeyP'){pause();return}
   if(e.target.closest?.('button,input')&&(e.code==='Space'||e.code==='Enter'))e.target.blur();
   if(USED.includes(e.code))e.preventDefault();
@@ -425,6 +449,9 @@ const Arcade=(()=>{
  stage.addEventListener('contextmenu',e=>e.preventDefault());
 
  $('#bClose').onclick=close;
+ rotate.querySelector('button').onclick=close;
+ /* iPhone Safari ignores the viewport zoom settings, so block pinch and double-tap zoom here */
+ for(const t of['gesturestart','dblclick'])stage.addEventListener(t,e=>e.preventDefault(),{passive:false});
  $('#bPause').onclick=()=>pause();
  const snd=$('#bSound'),label=()=>{snd.textContent=sound.on?'🔊':'🔇';snd.title=sound.on?'Sound on':'Sound off';snd.setAttribute('aria-pressed',sound.on)};
  snd.onclick=()=>{sound.toggle();label();snd.blur()};label();
@@ -2093,12 +2120,12 @@ const Rules=(()=>{
  const total=d=>Object.values(d.stars).reduce((a,b)=>a+b,0);
  function level(n){
   let s=n*48271;const r=()=>(s=(s*16807)%2147483647)/2147483647;
-  const w=(n-1)/6|0,t=(n-1)%6,easy=n<=20,count=t===0?2:t===5?4:3,far=650+w*130+(t===1?350:0);
-  const targets=Array.from({length:count},(_,i)=>{const x=420+(far-420)*(i+1)/count+r()*60,moving=t===2||(t===5&&i%2)||(w>2&&i===0);
-   return{x,y0:75+r()*(100+w*20),r:easy?Math.max(46,62-n*.8):Math.max(30,54-w*4-t),amp:moving?(easy?24:35+w*9):0,sp:easy?.6+r()*.3:.9+w*.18+r()*.5,ph:r()*TAU,side:t===5&&i===count-1}});
-  const walls=(t===3||t===5||(w>1&&t===4))?targets.slice(t===3?1:count-1).map(q=>({x:q.x-130,w:34,h:easy?Math.min(110,q.y0*.7):Math.min(200,q.y0+10+w*8)})):[];
-  return{n,w,t,targets,walls,arrows:count+(easy?4:t===4?1:Math.max(2,4-(w>>1))),wind:t===0&&w===0?0:Math.round((r()<.5?-1:1)*(.3+r()*.7)*WORLDS[w].wind*(easy?.35:1)),
-   gold:{x:350+r()*(far-250),y:220+r()*60,r:15},span:far+180};
+  const w=(n-1)/6|0,t=(n-1)%6,easy=n<=5,d=easy?0:(n-6)/24,count=t===0?2:t===5?4:3,far=650+w*130+(t===1?350:0);
+  const targets=Array.from({length:count},(_,i)=>{const x=420+(far-420)*(i+1)/count+r()*60,moving=t===2||(t===5&&i%2)||(!easy&&i===0)||d>.6;
+   return{x:x+(!easy&&t===5&&i===count-1?150:0),y0:75+r()*(100+w*20),r:easy?Math.max(46,62-n*.8):Math.round(40-18*d),amp:moving?(easy?24:40+55*d):0,sp:easy?.6+r()*.3:1.1+1.1*d+r()*.4,ph:r()*TAU,side:t===5&&i===count-1}});
+  const walls=(t===3||t===5||(!easy&&t===4)||(d>.5&&t===1))?targets.slice(t===3?1:count-1).map(q=>({x:q.x-130,w:34,h:easy?Math.min(110,q.y0*.7):Math.round(Math.min(240,q.y0+20+50*d))})):[];
+  return{n,w,t,targets,walls,arrows:count+(easy?4:t===4||d>.4?1:2),wind:t===0&&w===0?0:Math.round((r()<.5?-1:1)*(.3+r()*.7)*WORLDS[w].wind*(easy?.35:1+.5*d)),
+   gold:{x:350+r()*(far-250),y:220+r()*60,r:15},span:far+180+(!easy&&t===5?150:0)};
  }
  /* layered scenery in screen space; nearer layers move faster */
  function scene(g,w,W,H,gy,off,t){
@@ -2146,7 +2173,7 @@ const Rules=(()=>{
  function create(api,o){
   const L=level(o.lv||1),W0=WORLDS[L.w],d=load(),bow=BOWS[d.bow],ar=ARROWS[d.arrow],wind=L.wind*ar[2];
   const T=L.targets.map(q=>({...q,x0:q.x,y:q.y0,hit:false,shake:0})),stuck=[],pops=[];
-  let W=960,H=540,k=1,camx=-90,left=L.arrows,score=0,bulls=0,gold=false,t=0,drag=null,aim={a:.35,p:0},fly=null,wait=0,done=false,init=true;
+  let W=960,H=540,ui=1,k=1,camx=-90,left=L.arrows,score=0,bulls=0,gold=false,t=0,drag=null,aim={a:.35,p:0},fly=null,wait=0,done=false,init=true;
   const close=$('#bClose'),oldLabel=[...close.childNodes];close.replaceChildren('← Game Zone');
   const fit=()=>clamp(W/(L.span+90),.3,1.15);
   const vel=()=>{const v=(.25+.75*aim.p)*VMAX*bow[2];return[Math.cos(aim.a)*v,Math.sin(aim.a)*v]};
@@ -2167,17 +2194,18 @@ const Rules=(()=>{
   function land(stick){if(stick)stuck.push(stick);fly=null;wait=.8;sound.play('place')}
   return{
    get targets(){return T},get arrows(){return left},
-   view(cw,ch){const a=cw/ch;return a>1?[Math.round(540*Math.min(a,2.3)),540]:[600,Math.round(600/Math.max(a,.45))]},
+   /* landscape always shows at least a 16:9 width; taller screens gain sky instead of losing range. ui enlarges the panels on small phones */
+   view(cw,ch){const a=cw/ch;ui=a>1?clamp(430/ch,1,1.3):1;return a<=1?[600,Math.round(600/Math.max(a,.45))]:a<16/9?[960,Math.round(960/a)]:[Math.round(540*Math.min(a,2.4)),540]},
    resize(w,h){W=w;H=h},
    destroy(){close.replaceChildren(...oldLabel)},
    release(){drag=null;aim.p=0},
-   down(q){if(!fly&&!done){drag={id:q.id,x:q.x,y:q.y};aim.p=0}},
+   down(q){if(!drag&&!fly&&!done){drag={id:q.id,x:q.x,y:q.y};aim.p=0}},
    move(q){if(!drag||q.id!==drag.id)return;const dx=drag.x-q.x,dy=q.y-drag.y,m=Math.hypot(dx,dy);aim.p=clamp(m/170,0,1);if(m>12)aim.a=clamp(Math.atan2(dy,dx),-.5,1.35)},
    up(q,cancel){if(!drag||q.id!==drag.id)return;drag=null;if(cancel||aim.p<.12)aim.p=0;else shoot()},
    key(c,down){if(!down||fly||done)return;if(c==='ArrowUp')aim.a+=.012;if(c==='ArrowDown')aim.a-=.012;if(c==='ArrowRight')aim.p=clamp(aim.p+.02,0,1);if(c==='ArrowLeft')aim.p=clamp(aim.p-.02,0,1);if(c==='Space'||c==='Enter')shoot()},
    update(dt){
     t+=dt;wait-=dt;FX.update(dt);for(const p of pops)p.t+=dt;
-    for(const q of T){q.shake=Math.max(0,q.shake-dt);q.px=q.x;if(!q.hit&&q.amp){const m=Math.sin(t*q.sp+q.ph)*q.amp;if(q.side)q.x=q.x0+m;else q.y=Math.max(q.r+8,q.y0+m)}}
+    for(const q of T){q.shake=Math.max(0,q.shake-dt);q.px=q.x;if(!q.hit&&q.amp){const m=Math.sin(t*q.sp+q.ph)*q.amp;if(q.side)q.x=q.x0+m;else q.y=clamp(q.y0+m,q.r+8,330)}}
     if(fly){const f=fly,px=f.x,py=f.y;f.age+=dt;f.vx+=wind*dt;f.vy-=G*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;const ang=Math.atan2(-f.vy,f.vx);
      if(!gold&&Math.hypot(f.x-L.gold.x,f.y-L.gold.y)<L.gold.r+7){gold=true;score+=50;pop(f.x,f.y,'Hidden target +50','#ffe08a');FX.burst(f.x,-f.y,'#ffd978',30,180);sound.play('power')}
      for(const q of T){if(q.hit||(px-q.px)*(f.x-q.x)>0||px===f.x)continue;
@@ -2207,25 +2235,27 @@ const Rules=(()=>{
     FX.draw(g);
     for(const p of pops)if(p.t<1.3){g.globalAlpha=clamp(1.3-p.t,0,1);text(g,p.s,p.x,-p.y-20-p.t*35,20/k,p.c,'center',700);g.globalAlpha=1}
     g.restore();
+    g.save();g.scale(ui,ui);const vw=W/ui,vh=H/ui;
     const panel=(x,w)=>{rr(g,x,12,w,70,10);g.fillStyle='#0d1914cc';g.fill()};
     panel(12,190);text(g,`Level ${L.n}`,26,32,19,'#F4F0E6','left');text(g,KINDS[L.t],26,52,13,'#d9c59a','left');text(g,`Targets ${T.filter(q=>q.hit).length}/${T.length}`,26,70,13,'#c5ccb9','left',400);
-    panel(W-182,170);text(g,String(score),W-26,34,24,'#F4F0E6','right');text(g,`Arrows ${left}`,W-26,62,15,'#d9c59a','right');
-    const mid=W/2;panel(mid-78,156);const len=L.wind?clamp(Math.abs(wind)/135*56,10,56)*Math.sign(wind):0;text(g,len?`Wind ${Math.round(Math.abs(wind)/10)} ${wind>0?'→':'←'}`:'No wind',mid,35,15);g.fillStyle='#ffffff22';g.fillRect(mid-60,58,120,5);g.fillStyle='#9fd4ff';g.fillRect(mid,58,len,5);
+    panel(vw-182,170);text(g,String(score),vw-26,34,24,'#F4F0E6','right');text(g,`Arrows ${left}`,vw-26,62,15,'#d9c59a','right');
+    const mid=vw/2;panel(mid-78,156);const len=L.wind?clamp(Math.abs(wind)/135*56,10,56)*Math.sign(wind):0;text(g,len?`Wind ${Math.round(Math.abs(wind)/10)} ${wind>0?'→':'←'}`:'No wind',mid,35,15);g.fillStyle='#ffffff22';g.fillRect(mid-60,58,120,5);g.fillStyle='#9fd4ff';g.fillRect(mid,58,len,5);
     if(drag){text(g,`Power ${Math.round(aim.p*100)}%   Angle ${Math.round(aim.a*57.3)}°`,mid,104,16)}
-    else if(t<5){text(g,'Drag back anywhere, then release to shoot',mid,H-24,16);if(H>W)text(g,'Turn your phone sideways for a wider view',mid,H-48,14)}
+    else if(t<5){text(g,'Drag back anywhere, then release to shoot',mid,vh-24,16);if(H>W)text(g,'Turn your phone sideways for a wider view',mid,vh-48,14)}
+    g.restore();
    }
   };
  }
  function adventure(show,run,back){
   const d=load();let next=1;while(next<30&&d.stars[next])next++;
-  const map=el('div',{className:'levels'});
+  const map=el('div',{className:'levels six'});
   WORLDS.forEach((w,i)=>{map.append(el('h3',{textContent:w.name}));for(let n=i*6+1;n<=i*6+6;n++){const st=d.stars[n]||0,b=el('button',{type:'button',disabled:n>next,className:st?'done':n===next?'now':''},el('b',{textContent:n>next?'🔒':n}),el('small',{textContent:st?'★'.repeat(st):KINDS[(n-1)%6].split(' ')[0]}));b.setAttribute('aria-label',`Level ${n}: ${KINDS[(n-1)%6]}`);b.onclick=()=>run({lv:n});map.append(b)}});
   const armory=()=>{const d=load(),box=el('div',{className:'garage'});
    for(const[head,list,key]of[['Bows',BOWS,'bow'],['Arrows',ARROWS,'arrow']]){box.append(el('h3',{textContent:head}));list.forEach((x,i)=>{const ok=total(d)>=x[1],b=el('button',{type:'button',disabled:!ok,textContent:ok?x[0]:`${x[0]} (${x[1]} stars)`});b.setAttribute('aria-pressed',d[key]===i);b.onclick=()=>{d[key]=i;keep(d);armory()};box.append(b)})}
    show('Armory',[el('p',{textContent:'Better bows shoot faster. Better arrows drift less in wind.'}),box,el('p',{textContent:`Achievements: ${d.ach.join(', ')||'none yet'}. Hidden targets found: ${d.hidden.length}/30.`})],[['Level map',()=>adventure(show,run,back)]],'wide')};
   show('Archery Adventure',[el('p',{textContent:`${total(d)} / 90 stars`}),map],[[`Continue: level ${next}`,()=>run({lv:next})],['Armory',armory],['Back to Game Zone',Arcade.close]],'wide');
  }
- GAMES.push({adventure,only:true,order:8,id:'archery',name:'Archery Adventure',cat:'Adventure',landscape:true,blurb:'Master the bow in five worlds.',
+ GAMES.push({adventure,only:true,order:8,id:'archery',name:'Archery Adventure',cat:'Adventure',landscape:true,immersive:true,blurb:'Master the bow in five worlds.',
   how:['Drag back anywhere on screen to aim and draw the bow. Release to shoot.','A short drag cancels. Keys: up/down aim, left/right power, Space shoots.','Hit every target before your arrows run out. Watch the wind and shoot over cover.','Each level hides a small golden target.'],
   best:()=>{const s=total(load());return s?`Stars: ${s}/90`:''},
   thumb(g,w,h){const gy=h*.84;g.save();g.beginPath();g.rect(0,0,w,h);g.clip();scene(g,WORLDS[0],w,h,gy,40,1);g.translate(w*.18,gy);const z=h/230;g.scale(z,z);archer(g,.18,.9,0,'#8a5a32','#c9402f');target(g,w*.66/z,-80,48);arrowShape(g,w*.36/z,-118,-.04,'#c9402f');g.restore()},
