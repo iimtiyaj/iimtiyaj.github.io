@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { CHARS, UNIVERSES } from './roster.js';
 const CSS = `.sel{position:absolute;inset:0;z-index:30;display:grid;grid-template:auto 1fr/1fr 1fr;gap:8px;padding:10px;background:radial-gradient(circle at 75% 40%,#35285a,#0c0e1c 70%);color:#f4f1ff;font:14px system-ui;overflow:auto}
 .sel nav{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto}.sel button{background:#ffffff12;color:inherit;border:2px solid transparent;border-radius:6px;padding:8px 10px;cursor:pointer;white-space:nowrap}
-.sel button[aria-pressed=true]{border-color:var(--c,#ffd36a);box-shadow:0 0 14px var(--c,#ffd36a)}.sel .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.sel button[aria-pressed=true]{border-color:var(--c,#ffd36a);box-shadow:0 0 14px var(--c,#ffd36a)}.sel .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;align-content:start}
+.sel .g button[aria-pressed=true]{background:#ffffff2e;color:#fff}
 .sel .g button{padding:14px 4px;border-bottom:4px solid var(--c)}.sel canvas{width:100%;height:min(38vh,300px);touch-action:none;cursor:grab}.sel h2{margin:0;font-size:26px}.sel p{margin:4px 0}
 .sel .go{background:#e8b93c;color:#161022;font-weight:700;margin:4px 6px 0 0}.vs{display:flex;align-items:center;justify-content:space-around;text-align:center;font-size:clamp(22px,5vw,46px);font-weight:800}
 .vs div{animation:in .5s ease-out}@keyframes in{from{transform:scale(1.6);opacity:0}}@media(max-width:560px){.sel{grid-template-columns:1fr}}`;
