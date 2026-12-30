@@ -1,3 +1,6 @@
+import { CHARS } from './roster.js';
+import { select } from './select.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 /* Apex Duel: a self-contained 3D fighting game that plugs into the Game Zone engine.
    The site calls Fighter3D.create() and then drives view / update / draw / key / release / destroy. */
 import * as THREE from 'three';
@@ -20,10 +23,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
 /* ---------- characters ---------- */
-const LOOK = {
-  kael: { hair: ['kael_hair', 'kael_beard'], hairColor: '#4a2a1a', cloth: '#1a1113', second: '#8e2016', trim: '#e0a03c', glow: '#ff5a14', female: false },
-  nyra: { hair: ['nyra_hair'], hairColor: '#b9c6e8', cloth: '#111a33', second: '#1f5f9c', trim: '#c8d6ea', glow: '#3fd0ff', female: true },
-};
+const LOOK = Object.fromEntries(CHARS.map(c => [c.id, { base: c.female ? 'nyra' : 'kael', hair: c.female ? ['nyra_hair'] : c.hp % 4 ? ['kael_hair'] : ['kael_hair', 'kael_beard'],
+  hairColor: c.hairColor, cloth: c.cloth, second: c.accent, trim: c.accent, glow: c.accent, female: c.female, blade: c.blade }]));
 
 /* fight clothing painted and slightly inflated on the body mesh, in bind-pose space */
 function costume(material, look, headY, glow) {
@@ -83,31 +84,37 @@ function loadAssets(onProgress) {
     let done = 0;
     const list = await Promise.all(names.map(n => loader.loadAsync(BASE + n + '.glb').then(g => { onProgress(++done / (names.length + 1)); return g; })));
     const A = Object.fromEntries(names.map((n, i) => [n, list[i]]));
-    const out = {};
-    for (const id of Object.keys(LOOK)) {
-      const look = LOOK[id], model = A[id].scene, glow = { value: 0 };
+    const cache = {};
+    const make = id => {
+      if (cache[id]) return cache[id];
+      const look = LOOK[id], model = cloneSkinned(A[look.base].scene), glow = { value: 0 };
       model.updateMatrixWorld(true);
       const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
       const headY = bones.Head.getWorldPosition(V(0, 0, 0)).y;
       let body;
-      model.traverse(o => { if (o.isSkinnedMesh) { if (o.material.name.includes('Superhero')) body = o; else if (o.material.name.includes('Hair')) o.material.color.set(look.hairColor); o.frustumCulled = false; o.castShadow = true; } });
+      model.traverse(o => { if (o.isSkinnedMesh) { if (o.material.name.includes('Superhero')) body = o; else if (o.material.name.includes('Hair')) { o.material = o.material.clone(); o.material.color.set(look.hairColor); } o.frustumCulled = false; o.castShadow = true; } });
       body.material = costume(body.material, look, headY, glow);
       for (const h of look.hair) {
         const parts = []; A[h].scene.updateMatrixWorld(true); A[h].scene.traverse(o => { if (o.isSkinnedMesh) parts.push(o); });
         for (const p of parts) {
           const skeleton = new THREE.Skeleton(p.skeleton.bones.map(b => bones[b.name]), p.skeleton.boneInverses);
           const mesh = new THREE.SkinnedMesh(p.geometry, p.material);
-          mesh.material.color.set(look.hairColor); mesh.material.side = THREE.DoubleSide; mesh.material.alphaTest = .4; mesh.material.transparent = false;
+          mesh.material = mesh.material.clone(); mesh.material.color.set(look.hairColor); mesh.material.side = THREE.DoubleSide; mesh.material.alphaTest = .4; mesh.material.transparent = false;
           mesh.frustumCulled = false; mesh.castShadow = true;
           body.parent.add(mesh); mesh.bind(skeleton, p.bindMatrix);
         }
       }
       const clips = buildClips(model, [A.moves1, A.moves2]);
       const rig = new THREE.Group(); rig.add(model);
-      out[id] = { rig, model, clips, glow };
-    }
+      if (look.blade && bones.hand_r) {
+        const sword = new THREE.Mesh(new THREE.BoxGeometry(.06, look.blade, .015), new THREE.MeshStandardMaterial({ color: '#d8e0ea', metalness: .9, roughness: .25 }));
+        sword.geometry.translate(0, look.blade / 2, 0); sword.castShadow = true;
+        model.updateMatrixWorld(true); sword.scale.setScalar(1 / bones.hand_r.getWorldScale(V(0, 0, 0)).x); sword.rotation.x = Math.PI / 2; bones.hand_r.add(sword);
+      }
+      return cache[id] = { rig, model, clips, glow };
+    };
     onProgress(1);
-    return out;
+    return make;
   })().catch(e => { assetPromise = null; throw e; });
 }
 
@@ -185,7 +192,7 @@ function portraits(w, chars) {
 const KEYS = { KeyJ: 'lp', KeyK: 'hp', KeyU: 'lk', KeyI: 'hk', KeyO: 'sp', KeyH: 'ult', Space: 'dodge', KeyW: 'jump', ArrowUp: 'jump' };
 
 function create(api, opts, env) {
-  const playerId = ROSTER[opts.fighter] ? opts.fighter : 'kael', cpuId = playerId === 'kael' ? 'nyra' : 'kael';
+  let playerId, cpuId;
   const rounds = +opts.rounds || 2, held = {}, lastTap = {}, touch = { x: 0, down: false, block: false, run: false };
   let press = [], run = false, dead = false, w, match, hud, brain, demoBrain, chars;
   let phase = 'loading', pt = 0, clock = 60, round = 1, time = 0, ts = 1, slow = 0, cw = 800, ch = 500, resized = true, qualityName = '', result = null;
@@ -199,7 +206,10 @@ function create(api, opts, env) {
     try {
       const assets = await loadAssets(p => !dead && hud.loading(p));
       if (dead) return;
-      chars = assets; qualityName = env.quality(); w = buildWorld(qualityName); w.fx.clear();
+      const pick = opts.demo ? ['bram', 'seren'] : await select(env, assets, Animator, (() => { try { return localStorage.getItem('duel.pick'); } catch { return null; } })());
+      if (dead) return;
+      [playerId, cpuId] = pick; try { localStorage.setItem('duel.pick', playerId); } catch {}
+      chars = { [playerId]: assets(playerId), [cpuId]: assets(cpuId) }; qualityName = env.quality(); w = buildWorld(qualityName); w.fx.clear();
       env.view.prepend(w.renderer.domElement);
       const faces = portraits(w, chars);
       const fighters = [playerId, cpuId].map(id => {
@@ -221,7 +231,7 @@ function create(api, opts, env) {
     match.reset(); w.fx.clear(); clock = 60; pt = 0; press = []; slow = 0; ts = 1;
     for (const f of match.f) { if (first) { f.wins = 0; f.meter = 0; f.best = 0; } f.rig.rotation.y = f.face * Math.PI / 2; match.animate(f, 0); match.place(f); }
     phase = first ? 'intro' : 'announce';
-    if (first) match.f.forEach(f => f.anim.play(f.id === 'kael' ? 'Chest_Open' : 'Idle_FoldArms_Loop', { fade: 0, loop: f.id !== 'kael' }));
+    if (first) match.f.forEach(f => f.anim.play(f === match.f[0] ? 'Chest_Open' : 'Idle_FoldArms_Loop', { fade: 0, loop: f !== match.f[0] }));
     else hud.banner(round >= rounds * 2 - 1 ? 'FINAL ROUND' : `ROUND ${round}`);
     if (!first) sfx('gong');
   }
@@ -233,7 +243,7 @@ function create(api, opts, env) {
       if (e.m.special) { hud.callout(e.f === match.f[0] ? 0 : 1, e.m.ultimate ? e.f.info.un : e.f.info.sn); chars[e.f.id].glow.value = 1; }
       if (e.m.ultimate) { slow = .7; fx.flash = .25; fx.ring(V(e.f.x, 1.1, 0), e.f.info.color, 2.4, .7); sfx('ult'); }
     } else if (type === 'hit') {
-      const c = e.m.electric ? '#6fdcff' : e.m.fire || e.a.id === 'kael' && e.m.special ? '#ff6a1a' : '#ffd9a0', heavy = e.m.heavy;
+      const c = e.m.electric ? '#6fdcff' : e.m.fire || e.m.special ? e.a.info.color : '#ffd9a0', heavy = e.m.heavy;
       fx.burst(e.pos, c, heavy ? 46 : 20, heavy ? 5 : 3, heavy ? .12 : .08); fx.burst(e.pos, '#ffffff', 5, 2, .09, .14, 0);
       fx.ring(e.pos, c, heavy ? 1.1 : .6, .28); fx.light(e.pos, c, heavy ? 40 : 18);
       fx.shake = Math.max(fx.shake, heavy ? .3 : .12);
@@ -299,7 +309,7 @@ function create(api, opts, env) {
       /* let the knockout play out in slow motion, then celebrate */
       if (pt < 1.4) match.step(dt, [still(), still()]);
       else for (const f of match.f) {
-        if (f === result.winner) { if (!f.celebrating) { f.celebrating = true; f.y = 0; f.anim.play(f.id === 'kael' ? 'Chest_Open' : 'Yes', { fade: .25, loop: false }); hud.banner(`${f.info.name} WINS`); sfx('win'); } f.anim.update(dt); match.place(f); }
+        if (f === result.winner) { if (!f.celebrating) { f.celebrating = true; f.y = 0; f.anim.play(f === match.f[0] ? 'Chest_Open' : 'Yes', { fade: .25, loop: false }); hud.banner(`${f.info.name} WINS`); sfx('win'); } f.anim.update(dt); match.place(f); }
         else { if (result.winner && result.how === 'time' && !f.celebrating) f.anim.play('crouch', { fade: .4 }); match.animate(f, dt); match.place(f); }
       }
       if (pt > 3.6) {
@@ -405,7 +415,7 @@ function create(api, opts, env) {
     destroy() {
       dead = true; audio.hush();
       if (match) for (const f of match.f) { f.anim.mixer.stopAllAction(); f.rig.removeFromParent(); chars[f.id].glow.value = 0; }
-      w?.renderer.domElement.remove(); hud.destroy();
+      env.view.querySelector('.sel')?.remove(); w?.renderer.domElement.remove(); hud.destroy();
     },
   };
 }

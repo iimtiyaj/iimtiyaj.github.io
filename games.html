@@ -2252,7 +2252,7 @@ const Rules=(()=>{
  }
  GAMES.push({order:9,id:'duel',name:'Apex Duel',cat:'Fighting',landscape:true,blurb:'Cinematic 3D fighting.',
   how:['Win two rounds. Desktop: A D move (double-tap or Shift to run), W jump, S crouch, L block, Space dodge.','J / K light and heavy punch, U / I light and heavy kick. Hold S for low attacks and the uppercut; forward + K is a hook.','O uses your special (35 energy). H unleashes the ultimate when the energy bar is full.','Chain light hits into heavy ones for combos. Block just before impact for a perfect counter. Sweeps must be blocked low.','Phone: drag the stick to move, push up to jump and down to crouch; use the buttons to fight. Landscape works best.'],
-  options:[{k:'fighter',label:'Your fighter',d:'kael',v:[['kael','Kael · fire'],['nyra','Nyra · lightning']]},{k:'level',label:'CPU difficulty',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]},{k:'rounds',label:'Rounds to win',d:2,v:[[1,'1'],[2,'2'],[3,'3']]}],
+  options:[{k:'level',label:'CPU difficulty',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]},{k:'rounds',label:'Rounds to win',d:2,v:[[1,'1'],[2,'2'],[3,'3']]}],
   best:()=>{const w=store.get('duel.wins',0);return w?`Matches won: ${w}`:''},
   thumb(g,w,h){const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#2a1740');bg.addColorStop(1,'#b4532f');g.fillStyle=bg;g.fillRect(0,0,w,h);
    const art=new Image();art.onload=()=>{const k=Math.max(w/art.width,h/art.height);g.drawImage(art,(w-art.width*k)/2,(h-art.height*k)/2,art.width*k,art.height*k)};art.src='fighter3d/assets/thumb.jpg'},

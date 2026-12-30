@@ -1,3 +1,4 @@
+import { CHARS } from './roster.js';
 /* Combat simulation and CPU opponent. Runs at the site engine's fixed 120 Hz step.
    Hits come from spheres on the animated skeleton, not from distance checks. */
 import * as THREE from 'three';
@@ -22,10 +23,9 @@ export const MOVES = {
   tempest: { clip: 'Chest_Open', map: [[0, 0], [.4, .55], [1.5, .8], [1.9, 1.37]], dur: 1.9, cost: 100, strikes: [.78, 1.02, 1.26, 1.55], rank: 9, special: true, ultimate: true },
 };
 
-export const ROSTER = {
-  kael: { name: 'KAEL', title: 'The Ember Fist', hp: 220, speed: 1, color: '#ff6a2a', special: 'wave', ultimate: 'phoenix', sn: 'Cinder Wave', un: 'Phoenix Breaker' },
-  nyra: { name: 'NYRA', title: 'The Storm Dancer', hp: 208, speed: 1.12, color: '#49c6ff', special: 'storm', ultimate: 'tempest', sn: 'Storm Step', un: 'Tempest Crown' },
-};
+export const ROSTER = Object.fromEntries(CHARS.map(c => [c.id, c]));
+for (const c of CHARS) MOVES[c.special] = c.type === 'w' ? { ...MOVES.wave, dmg: c.dmg, cool: c.dmg / 10 } : { ...MOVES.storm, dmg: c.dmg, lunge: [.36, .54, 14 * c.speed] };
+
 
 const WALL = 4.6, APART = 5.6, GRAVITY = 17;
 const HURT = [['Head', .15], ['spine_03', .24], ['spine_01', .2], ['pelvis', .2], ['thigh_l', .14], ['thigh_r', .14], ['calf_l', .11], ['calf_r', .11]];
@@ -306,7 +306,7 @@ export class Match {
       let done = s.t > 1.6 || Math.abs(s.x) > WALL + 2;
       if (!done && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down') {
         const h = o.spheres().find(h => Math.hypot(h.p.x - s.x, h.p.y - s.y, h.p.z) < h.r + .22);
-        if (h) { done = true; this.damage(s.owner, o, { dmg: 16, hit: .55, block: .3, push: 3.6, height: 'mid', special: true, heavy: true, fire: true }, new THREE.Vector3(s.x, s.y, 0)); }
+        if (h) { done = true; this.damage(s.owner, o, { dmg: MOVES[s.owner.info.special].dmg || 16, hit: .55, block: .3, push: 3.6, height: 'mid', special: true, heavy: true, fire: true }, new THREE.Vector3(s.x, s.y, 0)); }
       }
       if (done) { this.emit('shotEnd', { s }); this.shots.splice(i, 1); }
     }
