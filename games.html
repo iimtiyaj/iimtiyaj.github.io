@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6XbuoQMDpAcQRfmO/fFULgDDSmnlrJ/CO3R/hy5nYlo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QQKXuB2EvDrXdPBWDLq3T6OFxwN9TVGMdrx0oAGM2rI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Games · Imtiyaj Alam</title>
@@ -76,6 +76,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .shotbar .btn{padding:8px 18px;min-height:44px}
 .field{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 #view{flex:1;min-height:0;position:relative}
+/* shows a game sideways (landscape) on a phone held upright */
+@media (orientation:portrait) and (pointer:coarse){#stage.turn{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #ctr{touch-action:none}
 .overlay #ctr{position:absolute;inset:auto 0 0;pointer-events:none}
@@ -182,7 +184,9 @@ body{background:radial-gradient(120% 520px at 50% 0,#1f382d,#12211b 100%) no-rep
 @media(max-width:600px){#cards{column-gap:8px;row-gap:18px}#cards .meta{padding:11px 6px 6px}#cards .meta b{align-self:stretch}}
 .racing{padding:10px;gap:6px}.racing .cluster{gap:8px}.pad.race{width:58px;height:58px}.pad.arrow{font-size:1.1rem}
 @media(max-width:350px){.racing{padding:8px 4px}.racing .cluster{gap:4px}.pad.race{width:54px;height:54px}}
-.sheet.wide{width:min(720px,100%)}.sheet{animation:rise .25s ease-out}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.sheet.wide{width:min(720px,100%)}
+/* sideways games: menus start below the top bar and fit the short screen */
+@media(pointer:coarse){#stage.turn #screen{top:61px;padding-top:12px;padding-bottom:12px}#stage.turn .sheet{padding:16px}#stage.turn .sheet h2{font-size:1.8rem}#stage.turn .sheet .art{display:none}#stage.turn .levels{grid-template-columns:repeat(6,1fr)}}.sheet{animation:rise .25s ease-out}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%}.levels h3,.garage h3{grid-column:1/-1;width:100%;margin-top:10px}
 .levels button,.garage button{min-height:52px;background:var(--forest);border:1px solid var(--slate);border-radius:10px;color:var(--ivory)}
 .levels button{display:flex;flex-direction:column;align-items:center;justify-content:center}.levels small{color:var(--gold)}
@@ -366,8 +370,8 @@ const Arcade=(()=>{
  }
  function resize(force){
   if(!inst)return;
-  const r=wrap.getBoundingClientRect();if(!r.width||!r.height)return;
-  cw=r.width;ch=r.height;dpr=Math.min(Quality.c.dpr,window.devicePixelRatio||1);
+  const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;
+  cw=w;ch=h;dpr=Math.min(Quality.c.dpr,window.devicePixelRatio||1);
   [W,H]=inst.view(cw,ch);scale=Math.min(cw/W,ch/H);ox=(cw-W*scale)/2;oy=(ch-H*scale)/2;
   const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
   inst.resize?.(W,H);
@@ -392,7 +396,7 @@ const Arcade=(()=>{
  function resume(){paused=false;screen.hidden=true;document.activeElement?.blur();prev=performance.now()}
  function open(id){
   meta=GAMES.find(x=>x.id===id);if(!meta)return;opts={};
-  stage.hidden=false;document.body.classList.add('playing');$('#main').inert=true;$('#title').textContent=meta.name;
+  stage.hidden=false;stage.classList.toggle('turn',!!meta.turn);document.body.classList.add('playing');$('#main').inert=true;$('#title').textContent=meta.name;
   if(history.state?.game!==id)history.pushState({game:id},'');
   sound.unlock();intro();
  }
@@ -404,7 +408,8 @@ const Arcade=(()=>{
  function close(){if(history.state?.game)history.back();else hide()}
  addEventListener('popstate',e=>{if(e.state?.game)open(e.state.game);else hide()});
 
- const point=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale,id:e.pointerId,type:e.pointerType}};
+ const turned=()=>stage.classList.contains('turn')&&!document.fullscreenElement&&matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
+ const point=e=>{const r=cv.getBoundingClientRect(),t=turned(),x=t?e.clientY-r.top:e.clientX-r.left,y=t?r.right-e.clientX:e.clientY-r.top;return{x:(x-ox)/scale,y:(y-oy)/scale,id:e.pointerId,type:e.pointerType}};
  cv.addEventListener('pointerdown',e=>{if(!inst||paused||over)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}sound.unlock();inst.down?.(point(e))});
  cv.addEventListener('pointermove',e=>{if(inst&&!paused&&!over)inst.move?.(point(e))});
  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{if(inst&&!paused&&!over)inst.up?.(point(e),t==='pointercancel')});
@@ -2225,7 +2230,7 @@ const Rules=(()=>{
    show('Armory',[el('p',{textContent:'Better bows shoot faster. Better arrows drift less in wind.'}),box,el('p',{textContent:`Achievements: ${d.ach.join(', ')||'none yet'}. Hidden targets found: ${d.hidden.length}/30.`})],[['Level map',()=>adventure(show,run,back)]],'wide')};
   show('Archery Adventure',[el('p',{textContent:`${total(d)} / 90 stars`}),map],[[`Continue: level ${next}`,()=>run({lv:next})],['Armory',armory],['Back to Game Zone',Arcade.close]],'wide');
  }
- GAMES.push({adventure,only:true,order:8,id:'archery',name:'Archery Adventure',cat:'Adventure',landscape:true,blurb:'Master the bow in five worlds.',
+ GAMES.push({adventure,only:true,order:8,id:'archery',name:'Archery Adventure',cat:'Adventure',landscape:true,turn:true,blurb:'Master the bow in five worlds.',
   how:['Drag back anywhere on screen to aim and draw the bow. Release to shoot.','A short drag cancels. Keys: up/down aim, left/right power, Space shoots.','Hit every target before your arrows run out. Watch the wind and shoot over cover.','Each level hides a small golden target.'],
   best:()=>{const s=total(load());return s?`Stars: ${s}/90`:''},
   thumb(g,w,h){const gy=h*.84;g.save();g.beginPath();g.rect(0,0,w,h);g.clip();scene(g,WORLDS[0],w,h,gy,40,1);g.translate(w*.18,gy);const z=h/230;g.scale(z,z);archer(g,.18,.9,0,'#8a5a32','#c9402f');target(g,w*.66/z,-80,48);arrowShape(g,w*.36/z,-118,-.04,'#c9402f');g.restore()},
