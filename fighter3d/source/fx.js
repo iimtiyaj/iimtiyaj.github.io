@@ -56,10 +56,23 @@ export class Effects {
     this.debris.castShadow = true; this.debris.frustumCulled = false; this.group.add(this.debris);
     this.chunks = Array.from({ length: 60 }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler() }));
     const zero = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 60; i++) this.debris.setMatrixAt(i, zero);
-    this.balls = Array.from({ length: 3 }, () => {
-      const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.6, .5) }));
-      const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(.3, 2), addMat('#ff5a1a')); shell.material.opacity = .6;
-      g.add(core, shell); g.visible = false; this.group.add(g); return { g, shell };
+    this.balls = Array.from({ length: 6 }, () => {
+      const g = new THREE.Group(), styles = {};
+      const solid = () => new THREE.MeshBasicMaterial({ color: '#fff' });
+      const part = (name, geo, mat) => { const m = new THREE.Mesh(geo, mat); (styles[name] ||= new THREE.Group()).add(m); return m; };
+      const ball = (name, r) => { part(name, new THREE.SphereGeometry(r, 20, 14), solid()).userData.core = true; const sh = part(name, new THREE.IcosahedronGeometry(r * 1.75, 2), addMat('#fff')); sh.material.opacity = .55; sh.userData.spin = true; };
+      ball('orb', .15); ball('nova', .34);
+      const arc = new THREE.TorusGeometry(.46, .045, 8, 32, Math.PI * .9); arc.rotateZ(-Math.PI * .45);
+      part('crescent', arc, addMat('#fff')).material.opacity = .95;
+      const lance = new THREE.OctahedronGeometry(.11); lance.scale(5.5, .55, .55); part('lance', lance, solid()).userData.core = true;
+      for (let i = 0; i < 5; i++) { const c = new THREE.ConeGeometry(.16 - i * .016, .75 - i * .1, 7, 1, true); c.translate(-i * .17, (.75 - i * .1) / 2 - .34, (i % 2 ? .08 : -.08)); const m = part('wave', c, addMat('#fff')); m.material.opacity = .7; }
+      for (const k in styles) g.add(styles[k]);
+      g.visible = false; this.group.add(g); return { g, styles };
+    });
+    this.beamMesh = [0, 1].map(() => {
+      const g = new THREE.Group();
+      for (const [r, o] of [[.3, .75], [.8, .18]]) { const c = new THREE.CylinderGeometry(r, r, 1, 20, 24, true); c.rotateZ(-Math.PI / 2); c.translate(.5, 0, 0); const m = new THREE.Mesh(c, addMat('#fff')); m.material.opacity = o; g.add(m); }
+      g.visible = false; this.group.add(g); return { g, life: 0 };
     });
     this.marks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.42, .55, 40), addMat('#49c6ff')); m.rotation.x = -Math.PI / 2; m.visible = false; this.group.add(m); return { m, life: 0 }; });
     this.c = new THREE.Color(); this.m4 = new THREE.Matrix4(); this.qt = new THREE.Quaternion(); this.one = new THREE.Vector3(1, 1, 1);
@@ -103,6 +116,16 @@ export class Effects {
     }
     bolt.m.geometry.setDrawRange(0, v); p.needsUpdate = true;
   }
+  /* sustained beam from (x,y) towards dir; call every step while it lasts */
+  beam(x, y, dir, width, colors, dual) {
+    this.beamMesh.forEach((b, i) => {
+      if (i && !dual) return;
+      const off = dual ? Math.sin(this.t * 22 + i * Math.PI) * width * .5 : 0;
+      b.life = .05; b.g.visible = true; b.g.position.set(x, y + off, 0); b.g.scale.set(dir * 11, width * (1 + Math.sin(this.t * 55 + i) * .15) * (dual ? .7 : 1), width * (dual ? .7 : 1));
+      for (const m of b.g.children) m.material.color.set(colors[i] || colors[0]).multiplyScalar(1.3);
+      for (let k = 0; k < 4; k++) { const d = R(0, 5); this.spark(x + dir * d, y + off + R(-width, width), R(-.2, .2), dir * R(2, 7), R(-1, 1), R(-1, 1), k ? colors[i] || colors[0] : '#ffffff', R(.05, .14), R(.1, .3), 0); }
+    });
+  }
   mark(x) { const m = this.marks.find(m => m.life <= 0) || this.marks[0]; m.life = .42; m.m.position.set(x, .02, 0); m.m.visible = true; }
 
   update(dt, camera, shots) {
@@ -110,7 +133,7 @@ export class Effects {
     this.shake = Math.max(0, this.shake - dt * 1.6); this.flash = Math.max(0, this.flash - dt * 3); this.heat = Math.max(0, this.heat - dt * 1.3);
     for (const r of this.rings) {
       if (r.life <= 0) continue; r.life -= dt; const k = 1 - Math.max(0, r.life) / r.max;
-      r.m.scale.setScalar(.15 + k * r.grow); r.m.material.opacity = (1 - k) * .6; if (r.m.rotation.x === 0) r.m.quaternion.copy(camera.quaternion); r.m.visible = r.life > 0;
+      r.m.scale.setScalar(.15 + k * r.grow); r.m.material.opacity = (1 - k) * .38; if (r.m.rotation.x === 0) r.m.quaternion.copy(camera.quaternion); r.m.visible = r.life > 0;
     }
     for (const b of this.bolts) { if (b.life <= 0) continue; b.life -= dt; this.jag(b); b.m.material.opacity = Math.max(0, b.life / b.max); b.m.visible = b.life > 0; }
     for (const m of this.marks) { if (m.life <= 0) continue; m.life -= dt; m.m.material.opacity = .9; m.m.scale.setScalar(.6 + m.life); m.m.visible = m.life > 0; }
@@ -125,12 +148,20 @@ export class Effects {
     if (moved) this.debris.instanceMatrix.needsUpdate = true;
     this.balls.forEach((b, i) => {
       const s = shots[i]; b.g.visible = !!s; if (!s) return;
-      b.g.position.set(s.x, s.y, 0); b.shell.rotation.set(this.t * 9, this.t * 7, 0); b.shell.scale.setScalar(1 + Math.sin(this.t * 40) * .12);
-      for (let k = 0; k < 3; k++) this.spark(s.x + R(-.15, .15), s.y + R(-.2, .2), R(-.15, .15), -s.vx * R(.05, .3), R(-.3, 1), R(-.4, .4), k ? '#ff6a1a' : '#ffd060', R(.1, .28), R(.2, .45), -2);
-      this.heat = Math.max(this.heat, .5);
+      const style = s.p.style, c = this.c.set(s.color);
+      for (const k in b.styles) b.styles[k].visible = k === style;
+      b.g.position.set(s.x, s.y, 0); b.g.scale.set(Math.sign(s.vx) * (s.p.big ? 1.6 : 1), s.p.big ? 1.6 : 1, 1);
+      for (const m of b.styles[style].children) {
+        m.material.color.copy(c); if (m.userData.core) m.material.color.lerp(new THREE.Color('#fff'), .55).multiplyScalar(2);
+        if (m.userData.spin) { m.rotation.set(this.t * 9, this.t * 7, 0); m.scale.setScalar(1 + Math.sin(this.t * 40) * .12); }
+      }
+      const n = style === 'nova' ? 7 : 3, spread = style === 'nova' ? .5 : .16;
+      for (let k = 0; k < n; k++) this.spark(s.x + R(-spread, spread), style === 'wave' ? R(.05, .5) : s.y + R(-spread, spread) * (style === 'crescent' ? 2.5 : 1), R(-.15, .15), -s.vx * R(.05, .3), R(-.3, 1), R(-.4, .4), k ? s.color : '#ffffff', R(.07, .22), R(.18, .42), style === 'wave' ? -2 : 0);
+      this.heat = Math.max(this.heat, .4);
     });
+    for (const b of this.beamMesh) { if (b.life <= 0) { b.g.visible = false; continue; } b.life -= dt; }
     this.glow.flush(this.t); this.smoke.flush(this.t);
   }
-  clear() { this.glow.clear(); this.smoke.clear(); for (const a of [this.rings, this.bolts, this.marks]) for (const o of a) { o.life = 0; o.m.visible = false; } for (const c of this.chunks) c.life = 0; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 60; i++) this.debris.setMatrixAt(i, z); this.debris.instanceMatrix.needsUpdate = true; for (const b of this.balls) b.g.visible = false; this.shake = this.flash = this.heat = 0; }
+  clear() { this.glow.clear(); this.smoke.clear(); for (const a of [this.rings, this.bolts, this.marks]) for (const o of a) { o.life = 0; o.m.visible = false; } for (const c of this.chunks) c.life = 0; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 60; i++) this.debris.setMatrixAt(i, z); this.debris.instanceMatrix.needsUpdate = true; for (const b of this.balls) b.g.visible = false; for (const b of this.beamMesh) { b.life = 0; b.g.visible = false; } this.shake = this.flash = this.heat = 0; }
   dispose() { this.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); this.group.removeFromParent(); }
 }

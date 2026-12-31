@@ -1,4 +1,5 @@
 import { CHARS } from './roster.js';
+import { KITS, STYLES } from './abilities.js';
 /* Combat simulation and CPU opponent. Runs at the site engine's fixed 120 Hz step.
    Hits come from spheres on the animated skeleton, not from distance checks. */
 import * as THREE from 'three';
@@ -16,16 +17,37 @@ export const MOVES = {
   upper: { clip: 'uppercut', dur: .66, on: [.19, .34], bone: ['hand_r', 'lowerarm_r'], r: .2, dmg: 13, hit: .5, block: .26, push: 1.6, lunge: [.06, .26, 3.2], rank: 3, height: 'mid', crouch: true, launch: 4.6, heavy: true },
   ap: { clip: 'airPunch', dur: .55, on: [.1, .38], bone: ['hand_r'], r: .2, dmg: 9, hit: .4, block: .22, push: 2, rank: 2, height: 'high-air', air: true },
   ak: { clip: 'airKick', dur: .6, on: [.11, .44], bone: ['foot_r', 'ball_r', 'calf_r'], r: .2, dmg: 13, hit: .46, block: .24, push: 3, rank: 3, height: 'high-air', air: true, heavy: true },
-  /* specials */
-  wave: { clip: 'charge', dur: .9, cost: 35, cool: 1.6, shot: .42, rank: 6, special: true },
-  storm: { clip: 'charge', dur: .82, cost: 35, cool: 1.6, on: [.4, .58], bone: ['hand_r', 'lowerarm_r'], r: .42, dmg: 17, hit: .6, block: .3, push: 3, lunge: [.36, .54, 17], rank: 6, height: 'mid', special: true, heavy: true, electric: true, through: true },
-  phoenix: { clip: 'charge', dur: 1.15, cost: 100, on: [.4, .66], bone: ['hand_r', 'lowerarm_r'], r: .4, dmg: 8, hit: 1, block: .4, push: 3, lunge: [.36, .62, 10], rank: 9, height: 'mid', special: true, ultimate: true, heavy: true },
-  tempest: { clip: 'Chest_Open', map: [[0, 0], [.4, .55], [1.5, .8], [1.9, 1.37]], dur: 1.9, cost: 100, strikes: [.78, 1.02, 1.26, 1.55], rank: 9, special: true, ultimate: true },
+};
+
+/* clip and reach of each school's own normals; timing and damage stay those of the button */
+/* at: when the pose is extended (clip seconds); end: clip length. The button's own hit window is mapped onto it. */
+const SWAP = {
+  palm: { at: [.24, .36], end: .56, bone: ['hand_r'], r: .2 },
+  doublePalm: { at: [.3, .5], end: .72, bone: ['hand_r', 'hand_l'], r: .2 },
+  slash: { at: [.29, .42], end: .66, bone: ['hand_r'], r: .42 },
+  slashFlat: { at: [.22, .32], end: .5, bone: ['hand_r'], r: .38 },
+  backfist: { at: [.24, .34], end: .56, bone: ['hand_r', 'lowerarm_r'], r: .24 },
+  hammer: { at: [.32, .46], end: .66, bone: ['hand_r', 'hand_l', 'lowerarm_r'], r: .28 },
+  hook: { clip: 'Melee_Hook', at: [.14, .3], end: .47, bone: ['hand_l', 'hand_r'], r: .22 },
+  elbow: { at: [.18, .26], end: .42, bone: ['lowerarm_r', 'hand_r'], r: .28 },
+  knee: { at: [.2, .34], end: .5, bone: ['calf_r'], r: .24 },
+  axeKick: { at: [.34, .42], end: .7, bone: ['foot_r', 'calf_r'], r: .24 },
+  thrust: { at: [.28, .5], end: .72, bone: ['hand_r'], r: .42 },
+  spinKick: { at: [.3, .39], end: .95, bone: ['foot_r', 'calf_r'], r: .26 },
 };
 
 export const ROSTER = Object.fromEntries(CHARS.map(c => [c.id, c]));
-for (const c of CHARS) MOVES[c.special] = c.type === 'w' ? { ...MOVES.wave, dmg: c.dmg, cool: c.dmg / 10 } : { ...MOVES.storm, dmg: c.dmg, lunge: [.36, .54, 14 * c.speed] };
-
+for (const c of CHARS) {
+  const kit = KITS[c.id];
+  c.moves = { ...MOVES };
+  for (const [button, clip] of Object.entries(STYLES[c.id] || {})) {
+    const base = MOVES[button === 'hp' && clip === 'hook' ? 'hook' : button];
+    const { at, end, ...swap } = SWAP[clip];
+    c.moves[button] = { ...base, ...swap, clip: swap.clip || clip, map: [[0, 0], [base.on[0], at[0]], [base.on[1], at[1]], [base.dur, end]] };
+    if (button === 'hp') c.moves.hook = c.moves.hp;
+  }
+  for (const key of ['s1', 's2', 'ult']) c.moves[key] = kit[key];
+}
 
 const WALL = 4.6, APART = 5.6, GRAVITY = 17;
 const HURT = [['Head', .15], ['spine_03', .24], ['spine_01', .2], ['pelvis', .2], ['thigh_l', .14], ['thigh_r', .14], ['calf_l', .11], ['calf_r', .11]];
@@ -39,10 +61,11 @@ export class Fighter {
     this.reset(-1.4, 1);
   }
   reset(x, face) {
-    Object.assign(this, { x, y: 0, z: 0, vx: 0, vy: 0, face, hp: this.info.hp, meter: this.meter || 0, stunBar: 0, state: 'idle', t: 0, move: null, landed: false, combo: 0, comboT: 0, best: 0, cool: 0, buffer: null, inv: 0, parry: 0, blocking: false, stunFor: 0, strikes: 0, marks: [], airUsed: false });
+    Object.assign(this, { x, y: 0, z: 0, vx: 0, vy: 0, face, hp: this.info.hp, meter: this.meter || 0, stunBar: 0, state: 'idle', t: 0, move: null, landed: false, combo: 0, comboT: 0, best: 0, cool: 0, buffer: null, inv: 0, parry: 0, blocking: false, stunFor: 0, strikes: 0, marks: [], airUsed: false, slow: null, buff: null, done: null });
     this.anim.play('guard', { fade: 0 });
   }
   set(state, t = 0) { this.state = state; this.t = t; if (state !== 'attack') this.move = null; }
+  get pace() { return this.slow ? this.slow.factor : 1; }
   get neutral() { return ['idle', 'walk', 'run', 'crouch', 'block'].includes(this.state); }
   get crouching() { return this.state === 'crouch' || (this.state === 'block' && this.low) || (this.state === 'attack' && this.move.crouch) || (this.state === 'blockstun' && this.low); }
   spheres() {
@@ -56,31 +79,34 @@ export class Match {
   reset() { this.shots.length = 0; this.strikes.length = 0; this.cine = null; this.freeze = 0; this.f[0].reset(-1.4, 1); this.f[1].reset(1.4, -1); }
 
   canStart(f, key) {
-    const m = MOVES[key];
+    const m = f.info.moves[key];
     if (m.cost && f.meter < m.cost) return false;
     if (m.special && !m.ultimate && f.cool > 0) return false;
     return true;
   }
   start(f, key) {
-    const m = MOVES[key];
+    const m = f.info.moves[key];
     if (m.cost) f.meter -= m.cost;
     if (m.cool) f.cool = m.cool;
-    f.state = 'attack'; f.t = 0; f.move = m; f.key = key; f.landed = false; f.strikes = 0; f.marks = []; f.buffer = null; f.blocking = false;
+    f.state = 'attack'; f.t = 0; f.move = m; f.key = key; f.landed = false; f.strikes = 0; f.marks = []; f.buffer = null; f.blocking = false; f.done = new Set();
     f.anim.play(m.clip, { fade: .05, loop: false, restart: true, scrub: 0 });
     this.emit('move', { f, m, key });
   }
   /* which move a button means in the current situation */
   pick(f, btn, input) {
-    if (btn === 'sp') return f.info.special;
-    if (btn === 'ult') return f.info.ultimate;
+    if (btn === 'sp') return input.down ? 's2' : 's1';
+    if (btn === 'ult') return 'ult';
     if (f.state === 'jump' || f.y > .05) return btn === 'lp' || btn === 'hp' ? 'ap' : 'ak';
     if (input.down) return { lp: 'cp', hp: 'upper', lk: 'cp', hk: 'sweep' }[btn];
     if (btn === 'hp' && input.x * f.face > .4) return 'hook';
     return btn;
   }
 
-  control(f, o, input, dt) {
-    f.t += dt; f.cool = Math.max(0, f.cool - dt); f.inv = Math.max(0, f.inv - dt); f.parry = Math.max(0, f.parry - dt);
+  control(f, o, input, realDt) {
+    if (f.slow && (f.slow.t -= realDt) <= 0) f.slow = null;
+    if (f.buff && (f.buff.t -= realDt) <= 0) f.buff = null;
+    const dt = realDt * f.pace, rush = f.buff ? f.buff.speed : 1;
+    f.t += dt * (f.state === 'attack' && !f.move.special ? rush : 1); f.cool = Math.max(0, f.cool - dt); f.inv = Math.max(0, f.inv - dt); f.parry = Math.max(0, f.parry - dt);
     if (f.comboT > 0 && (f.comboT -= dt) <= 0 && o.state !== 'hit' && o.state !== 'air') f.combo = 0;
     if (f.buffer && (f.buffer.t -= dt) < 0) f.buffer = null;
     if (input.press.length) f.buffer = { btn: input.press[input.press.length - 1], t: .18 };
@@ -100,7 +126,7 @@ export class Match {
       f.airUsed = true; this.start(f, this.pick(f, want.btn, input));
     } else if (want && f.state === 'attack' && f.landed && f.t >= f.move.on?.[0] + .04 && !['dodge', 'jump'].includes(want.btn)) {
       /* combo cancel: only into a stronger move, plus one extra jab */
-      const k = this.pick(f, want.btn, input), m = MOVES[k];
+      const k = this.pick(f, want.btn, input), m = f.info.moves[k];
       const chain = m.rank > f.move.rank || (k === 'lp' && f.key === 'lp' && f.combo < 2);
       if (chain && !m.air && f.y <= 0 && this.canStart(f, k)) this.start(f, k);
     }
@@ -112,7 +138,7 @@ export class Match {
       else if (Math.abs(input.x) > .2) {
         const fwd = input.x * f.face > 0, run = input.run && fwd;
         const s = run ? 'run' : 'walk'; if (f.state !== s) f.set(s);
-        f.x += input.x * (run ? 4.4 : fwd ? 2.1 : 1.7) * f.info.speed * dt;
+        f.x += input.x * (run ? 4.4 : fwd ? 2.1 : 1.7) * f.info.speed * rush * dt;
         f.back = !fwd;
       } else if (f.state !== 'idle') f.set('idle');
     }
@@ -122,11 +148,44 @@ export class Match {
       case 'attack': {
         const m = f.move;
         if (m.lunge && f.t >= m.lunge[0] && f.t < m.lunge[1] && (m.through || Math.abs(o.x - f.x) > .8)) f.x += f.face * m.lunge[2] * dt;
-        if (m.shot && !f.strikes && f.t >= m.shot) { f.strikes = 1; this.shots.push({ owner: f, x: f.x + f.face * .7, y: f.y + 1.2, vx: f.face * 8.5, t: 0 }); this.emit('shot', { f }); }
+        const once = (key, at) => f.t >= at && !f.done.has(key) && f.done.add(key);
+        if (m.hop && once('hop', m.hop[0])) { f.vy = m.hop[1]; f.y = Math.max(f.y, .002); }
+        if (m.multi) m.multi.forEach((w, i) => { if (once('w' + i, w[0])) f.landed = false; });
+        if (m.teleport && once('tp', m.teleport.at)) {
+          const from = f.x, side = Math.sign(o.x - f.x) || f.face;
+          let to = o.x - side * m.teleport.gap;
+          if (Math.abs(to) > WALL) to = o.x + side * m.teleport.gap;
+          this.emit('vanish', { f, x: from, decoy: m.teleport.decoy });
+          f.x = clamp(to, -WALL, WALL); f.face = o.x >= f.x ? 1 : -1; f.inv = .18;
+          this.emit('appear', { f });
+        }
+        (m.shots || []).forEach((p, i) => {
+          if (!once('s' + i, p.at)) return;
+          const low = p.low || p.style === 'wave';
+          this.shots.push({ owner: f, p, m, x: f.x + f.face * .7, y: low ? .35 : f.y + 1.2, vx: f.face * p.speed, t: 0, left: p.hits || 1, wait: 0, color: p.color || f.info.color });
+          this.emit('shot', { f, p });
+        });
+        (m.area || []).forEach((z, i) => { if (once('a' + i, z.at)) this.blast(f, o, m, z); });
+        if (m.buff && once('buff', m.buff.at)) { f.buff = { t: m.buff.time, attack: m.buff.attack, speed: m.buff.speed }; f.hp = Math.min(f.info.hp, f.hp + m.buff.heal); this.emit('buff', { f, m }); }
+        if (m.slow && once('slow', m.slow.at) && o.inv <= 0) { o.slow = { t: m.slow.time, factor: m.slow.factor }; this.emit('slow', { f, o, m }); }
+        if (m.grab && f.t >= m.grab.from && f.t < m.grab.to && !f.done.has('grab') && Math.abs(o.x - f.x) < m.grab.range && o.y < .3 && o.inv <= 0 && !['down', 'ko', 'getup'].includes(o.state)) {
+          f.done.add('grab'); o.blocking = false; o.state = 'hit';
+          this.damage(f, o, { ...m, dmg: m.grab.dmg, launch: 3.4, unblockable: true }, o.bones.spine_03.getWorldPosition(new THREE.Vector3()));
+        }
+        if (m.vortex && f.t >= m.vortex.from && f.t < m.vortex.to && o.inv <= 0) { o.x += Math.sign(f.x + f.face * 1.2 - o.x) * Math.min(Math.abs(f.x + f.face * 1.2 - o.x), m.vortex.strength * dt); this.emit('vortex', { f, x: f.x + f.face * 1.2 }); }
+        if (m.beam && f.t >= m.beam.from && f.t < m.beam.to) {
+          this.emit('beam', { f, m });
+          const n = Math.floor((f.t - m.beam.from) / m.beam.tick);
+          if (once('b' + n, m.beam.from) && (o.x - f.x) * f.face > 0 && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down' && o.y < 1.3 && !(o.crouching && m.beam.width < .3)) {
+            const last = f.t + m.beam.tick >= m.beam.to;
+            this.damage(f, o, { dmg: m.beam.dmg, hit: .5, block: .2, push: last ? 4 : .7, height: 'mid', special: true, ultimate: true, heavy: last, down: last, elem: m.elem }, new THREE.Vector3(o.x, 1.25, 0));
+          }
+        }
         if (m.strikes) {
           /* each bolt is aimed at where the rival stands .42 s ahead of it, so it can be dodged */
-          while (f.marks.length < m.strikes.length && f.t >= m.strikes[f.marks.length] - .42) { const s = { owner: f, x: o.x, at: .42, last: f.marks.length === 3 }; f.marks.push(s); this.strikes.push(s); this.emit('mark', { f, x: s.x }); }
+          while (f.marks.length < m.strikes.length && f.t >= m.strikes[f.marks.length] - .42) { const s = { owner: f, m, x: o.x, at: .42, last: f.marks.length === m.strikes.length - 1 }; f.marks.push(s); this.strikes.push(s); this.emit('mark', { f, x: s.x }); }
         }
+        if (m.then && once('then', m.then.at)) { f.x = clamp(o.x - f.face * .95, -WALL, WALL); o.y = 0; o.vy = 0; o.set('hit'); this.cine = { a: f, d: o, t: 0, i: 0, beats: m.then.beats }; this.emit('cine', { a: f, d: o }); }
         if (f.t >= m.dur) { if (f.y > 0) f.set('jump', .3); else f.set(input.down ? 'crouch' : 'idle'); }
         break;
       }
@@ -160,8 +219,8 @@ export class Match {
   }
   jump(f, input) { f.set('jump'); f.vy = 6.3; f.y = .001; f.vx = input.x * 2.7 * f.info.speed; f.airUsed = false; this.emit('jump', { f }); }
 
-  animate(f, dt) {
-    const a = f.anim;
+  animate(f, realDt) {
+    const a = f.anim, dt = realDt * f.pace;
     switch (f.state) {
       case 'idle': a.play('guard', { fade: .14 }); break;
       case 'walk': a.play('walk', { fade: .1, speed: f.back ? -.9 : 1.1 }); break;
@@ -191,10 +250,32 @@ export class Match {
     f.rig.updateMatrixWorld(true);
   }
 
-  /* one hit landing on d. opts: dmg, hit, block, push, height, heavy, down, launch, electric, pos */
+  /* area burst around the attacker */
+  blast(a, d, m, z) {
+    this.emit('area', { a, z, m });
+    const dist = Math.abs(d.x - a.x);
+    if (dist > z.radius || d.inv > 0 || ['ko', 'down', 'getup'].includes(d.state) || (z.ground && d.y > .12) || (!z.ground && d.y > z.radius)) return;
+    if (z.pull) d.x = clamp(a.x + a.face * z.pull, -WALL, WALL);
+    const r = this.damage(a, d, { dmg: z.dmg, hit: .55, block: .32, push: z.push ?? 3.5, height: z.ground ? 'low' : 'mid', launch: z.launch, special: true, ultimate: m.ultimate, heavy: true, elem: m.elem }, new THREE.Vector3(d.x, d.y + 1.1, 0));
+    if (r !== 'hit') return;
+    if (z.drain) d.meter = Math.max(0, d.meter - z.drain);
+    if (z.heal) a.hp = Math.min(a.info.hp, a.hp + z.heal);
+  }
+
+  /* one hit landing on d. m: dmg, hit, block, push, height, heavy, down, launch, unblockable */
   damage(a, d, m, pos) {
     const facing = Math.sign(a.x - d.x) || -d.face;
-    let blocked = d.blocking && d.face === facing;
+    const c = d.state === 'attack' && d.move.counter;
+    if (c && d.t >= c[0] && d.t <= c[1] && !m.ultimate && !m.unblockable) {
+      /* a counter stance swallows the blow and answers it */
+      const reply = d.move.reply, elem = d.move.elem;
+      d.face = facing; d.inv = .5; a.set('hit'); a.stunFor = .6; a.hitClip = 'Hit_Head'; a.vx = 0; a.inv = 0; this.freeze = .14;
+      d.x = clamp(a.x - facing * .9, -WALL, WALL);
+      d.move = { clip: reply.clip, dur: .66, on: [.14, .34], bone: ['hand_r', 'lowerarm_r', 'hand_l'], r: .45, dmg: reply.dmg, hit: .6, block: .3, push: 4, launch: 3.6, height: 'mid', special: true, heavy: true, rank: 8, elem, lunge: [0, .14, 2] };
+      d.t = 0; d.landed = false; d.done = new Set(); d.anim.play(reply.clip, { fade: .04, loop: false, restart: true, scrub: 0 });
+      this.emit('counter', { a: d, d: a, pos }); return 'counter';
+    }
+    let blocked = d.blocking && d.face === facing && !m.unblockable;
     if (blocked && m.height === 'low' && !d.low) blocked = false;
     if (blocked && m.height === 'high-air' && d.low) blocked = false;
     d.stunBar = Math.max(0, d.stunBar);
@@ -213,7 +294,7 @@ export class Match {
     const counter = d.state === 'attack' && !d.landed;
     const chain = d.state === 'hit' || d.state === 'air' || d.state === 'dizzy';
     a.combo = chain ? a.combo + 1 : 1; a.comboT = 1.2; a.best = Math.max(a.best, a.combo);
-    const dmg = Math.max(1, Math.round(m.dmg * Math.max(.4, 1 - (a.combo - 1) * .12) * (counter ? 1.25 : 1)));
+    const dmg = Math.max(1, Math.round(m.dmg * Math.max(.4, 1 - (a.combo - 1) * .12) * (counter ? 1.25 : 1) * a.info.attack * d.info.defence * (a.buff ? a.buff.attack : 1)));
     d.hp = Math.max(0, d.hp - dmg);
     if (!m.ultimate) a.meter = Math.min(100, a.meter + dmg * 1.1);
     d.meter = Math.min(100, d.meter + dmg * .7);
@@ -224,29 +305,34 @@ export class Match {
     if (d.hp <= 0) { d.set('ko'); d.vx = 0; if (d.y > 0) d.vy = 2; else d.x = clamp(d.x - facing * .25, -WALL, WALL); }
     else if (m.launch || d.y > .05 || m.down) { d.set('air'); d.vy = m.launch || (m.down ? 2.6 : 3.2); d.y = Math.max(d.y, .01); d.vx = -facing * m.push * .7; }
     else if (d.stunBar >= 55) { d.set('dizzy'); d.stunFor = 1.5; d.stunBar = 0; this.emit('dizzy', { f: d }); }
-    else { d.set('hit'); d.stunFor = m.hit; d.vx = -facing * m.push; d.hitClip = m.height === 'high' ? 'Hit_Head' : 'Hit_Chest'; d.anim.name = ''; }
+    else { d.set('hit'); d.stunFor = m.stun || m.hit; d.vx = -facing * m.push; d.hitClip = m.height === 'high' ? 'Hit_Head' : 'Hit_Chest'; d.anim.name = ''; }
     /* juggle limit: a long combo ends in a protected knockdown */
-    if (a.combo >= 7 && d.hp > 0 && !m.ultimate) { d.set('air'); d.vy = 3.4; d.y = Math.max(d.y, .01); d.vx = -facing * 3; d.inv = 1.1; }
+    if (a.combo >= 8 && d.hp > 0 && !m.ultimate) { d.set('air'); d.vy = 3.4; d.y = Math.max(d.y, .01); d.vx = -facing * 3; d.inv = 1.1; }
     this.freeze = m.heavy ? .1 : .055;
     this.emit('hit', { a, d, pos, dmg, m, counter, ko: d.hp <= 0 });
     return 'hit';
   }
 
-  /* scripted part of Phoenix Breaker once its opening strike connects */
+  /* scripted part of a cinematic ultimate once its opening connects */
   cinematic(dt) {
-    const c = this.cine, { a, d } = c; c.t += dt;
-    const beats = [[.05, 'lp', 7], [.36, 'hp', 9], [.82, 'hk', 9], [1.45, 'upper', 17]];
-    if (c.i < beats.length && c.t >= beats[c.i][0]) { a.state = 'attack'; a.move = MOVES[beats[c.i][1]]; a.key = beats[c.i][1]; a.t = 0; a.landed = true; a.anim.play(a.move.clip, { fade: .05, loop: false, restart: true, scrub: 0 }); c.i++; c.hitAt = c.t + a.move.on[0]; c.pending = beats[c.i - 1][2]; }
+    const c = this.cine, { a, d, beats } = c; c.t += dt;
+    if (c.i < beats.length && c.t >= beats[c.i].at) {
+      const b = beats[c.i], base = MOVES[b.clip];
+      a.state = 'attack'; a.move = base || { clip: b.clip, dur: .8, rank: 9, special: true }; a.key = b.clip; a.t = 0; a.landed = true; a.done = new Set();
+      a.anim.play(a.move.clip, { fade: .05, loop: false, restart: true, scrub: 0 });
+      c.i++; c.hitAt = c.t + (base?.on ? base.on[0] : .3); c.pending = b.dmg;
+      this.emit('beat', { f: a, clip: b.clip });
+    }
     if (c.pending && c.t >= c.hitAt) {
-      const last = c.i === beats.length;
-      d.hp = Math.max(0, d.hp - c.pending); c.pending = 0; a.combo++; a.comboT = 1.2;
+      const last = c.i === beats.length, dmg = Math.round(c.pending * a.info.attack * d.info.defence);
+      d.hp = Math.max(0, d.hp - dmg); c.pending = 0; a.combo++; a.comboT = 1.2; a.best = Math.max(a.best, a.combo);
       const pos = d.bones.spine_03.getWorldPosition(new THREE.Vector3());
       d.anim.name = ''; d.hitClip = c.i % 2 ? 'Hit_Chest' : 'Hit_Head'; d.set('hit');
-      this.emit('hit', { a, d, pos, dmg: 9, m: MOVES.hk, ko: last && d.hp <= 0, finisher: last });
+      this.emit('hit', { a, d, pos, dmg, m: { heavy: true, special: true, elem: a.info.moves.ult.elem }, ko: last && d.hp <= 0, finisher: last });
       if (last) { d.set(d.hp <= 0 ? 'ko' : 'air'); d.vy = 5; d.y = .01; d.vx = a.face * 2; }
     }
     a.t += dt; d.t += dt;
-    if (c.t > 2.05) { this.cine = null; a.set('idle'); }
+    if (c.t > beats[beats.length - 1].at + .75) { this.cine = null; a.set(a.y > 0 ? 'jump' : 'idle'); }
   }
 
   step(dt, inputs) {
@@ -261,7 +347,7 @@ export class Match {
       this.cinematic(dt);
       const d = b === this.cine?.d ? b : a;
       for (const f of this.f) {
-        if (f === d && f.y > 0) { f.vy -= GRAVITY * dt; f.y = Math.max(0, f.y + f.vy * dt); f.x += f.vx * dt; if (!f.y && f.state === 'air') f.set('down'); }
+        if (f.y > 0) { f.vy -= GRAVITY * dt; f.y = Math.max(0, f.y + f.vy * dt); f.x += f.vx * dt; if (!f.y && f.state === 'air') f.set('down'); }
         f.x = clamp(f.x, -WALL, WALL); this.animate(f, dt); this.place(f);
       }
       return;
@@ -270,7 +356,7 @@ export class Match {
 
     /* bodies push apart; fighters stay inside the ring and within camera range */
     const low = f => f.state === 'down' || f.state === 'ko' || f.state === 'getup';
-    const through = f => (f.state === 'dodge' && f.roll) || (f.state === 'attack' && f.move.through);
+    const through = f => (f.state === 'dodge' && f.roll) || (f.state === 'attack' && (f.move.through || f.move.teleport));
     const gap = b.x - a.x, min = .78;
     if (Math.abs(gap) < min && Math.abs(a.y - b.y) < 1.1 && !low(a) && !low(b) && !through(a) && !through(b)) {
       const s = (min - Math.abs(gap)) / 2 * (Math.sign(gap) || a.face);
@@ -284,7 +370,8 @@ export class Match {
     const hits = [];
     for (const [f, o] of [[a, b], [b, a]]) {
       const m = f.state === 'attack' && f.move;
-      if (!m || !m.on || f.landed || f.t < m.on[0] || f.t > m.on[1] || o.inv > 0 || o.state === 'ko' || o.state === 'down') continue;
+      const win = m && (m.multi ? m.multi.find(w => f.t >= w[0] && f.t <= w[1]) : m.on && f.t >= m.on[0] && f.t <= m.on[1]);
+      if (!m || !win || f.landed || o.inv > 0 || o.state === 'ko' || o.state === 'down') continue;
       const hurt = o.spheres();
       for (const name of m.bone) {
         const p = f.bones[name].getWorldPosition(f.tmp);
@@ -293,20 +380,28 @@ export class Match {
       }
     }
     for (const [f, o, m, pos] of hits) {
+      if (f.move !== m) continue;
       f.landed = true;
-      const r = this.damage(f, o, m, pos);
-      if (r === 'hit' && f.key === 'phoenix' && o.hp > 0) {
-        f.x = o.x - f.face * .92; o.y = 0; o.vy = 0; o.vx = 0; o.set('hit');
-        this.cine = { a: f, d: o, t: 0, i: 0 }; this.emit('cine', { a: f, d: o });
+      const last = !m.multi || f.t >= m.multi[m.multi.length - 1][0];
+      const r = this.damage(f, o, m.multi && !last ? { ...m, launch: 0, push: Math.min(m.push, 1) } : m, pos);
+      if (r === 'hit' && m.beats && o.hp > 0) {
+        f.x = clamp(o.x - f.face * .92, -WALL, WALL); o.y = 0; o.vy = 0; o.vx = 0; o.set('hit');
+        this.cine = { a: f, d: o, t: 0, i: 0, beats: m.beats }; this.emit('cine', { a: f, d: o });
       }
     }
     /* projectiles */
     for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i], o = s.owner === a ? b : a; s.t += dt; s.x += s.vx * dt;
-      let done = s.t > 1.6 || Math.abs(s.x) > WALL + 2;
-      if (!done && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down') {
-        const h = o.spheres().find(h => Math.hypot(h.p.x - s.x, h.p.y - s.y, h.p.z) < h.r + .22);
-        if (h) { done = true; this.damage(s.owner, o, { dmg: MOVES[s.owner.info.special].dmg || 16, hit: .55, block: .3, push: 3.6, height: 'mid', special: true, heavy: true, fire: true }, new THREE.Vector3(s.x, s.y, 0)); }
+      const s = this.shots[i], o = s.owner === a ? b : a, p = s.p;
+      s.t += dt; s.x += s.vx * dt * (o.slow && Math.abs(o.x - s.x) < 1.6 ? .7 : 1); s.wait -= dt;
+      let done = s.t > (p.style === 'nova' ? 2.4 : 1.6) || Math.abs(s.x) > WALL + 2;
+      if (!done && s.wait <= 0 && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down') {
+        const r = p.style === 'nova' ? .65 : p.big ? .42 : .22;
+        const h = p.style === 'wave' ? (o.y < (p.big ? .7 : .45) && Math.abs(o.x - s.x) < .45 ? o.spheres()[0] : null) : o.spheres().find(h => Math.hypot(h.p.x - s.x, h.p.y - s.y, h.p.z) < h.r + r);
+        if (h) {
+          const result = this.damage(s.owner, o, { dmg: p.dmg, hit: .55, block: .3, push: s.left > 1 ? 1 : 3.6, height: p.low ? 'low' : 'mid', special: true, ultimate: s.m.ultimate, heavy: true, stun: p.stun, elem: s.m.elem, launch: p.style === 'nova' && s.left === 1 ? 5 : 0 }, new THREE.Vector3(s.x, p.style === 'wave' ? .5 : s.y, 0));
+          if (result === 'hit' && p.slow) o.slow = { t: p.slow.time, factor: p.slow.factor };
+          s.wait = .24; done = --s.left <= 0 || result === 'block' && p.style !== 'nova' || result === 'parry' || result === 'counter';
+        }
       }
       if (done) { this.emit('shotEnd', { s }); this.shots.splice(i, 1); }
     }
@@ -315,7 +410,7 @@ export class Match {
       const s = this.strikes[i]; if ((s.at -= dt) > 0) continue;
       this.strikes.splice(i, 1); this.emit('bolt', { x: s.x });
       const o = s.owner === a ? b : a;
-      if (Math.abs(o.x - s.x) < .55 && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down') this.damage(s.owner, o, { dmg: s.last ? 18 : 11, hit: .5, block: .25, push: s.last ? 2.5 : .2, height: 'mid', special: true, ultimate: true, heavy: true, down: s.last, electric: true }, new THREE.Vector3(o.x, o.y + 1.3, 0));
+      if (Math.abs(o.x - s.x) < .55 && o.inv <= 0 && o.state !== 'ko' && o.state !== 'down') this.damage(s.owner, o, { dmg: s.last ? s.m.strikeDmg + 8 : s.m.strikeDmg, hit: .5, block: .25, push: s.last ? 2.5 : .2, height: 'mid', special: true, ultimate: true, heavy: true, down: s.last, electric: true }, new THREE.Vector3(o.x, o.y + 1.3, 0));
     }
   }
 }
@@ -336,15 +431,18 @@ export class Brain {
     /* notice a threat once per attack */
     const shot = match.shots.find(s => s.owner === o && Math.abs(s.x - me.x) < 3);
     const strike = match.strikes.find(s => s.owner === o && Math.abs(s.x - me.x) < .7);
-    const threat = strike || shot || (o.state === 'attack' && o.move.on && d < (o.move.lunge?.[2] > 8 ? 4.5 : 1.9) ? o : null);
+    const om = o.state === 'attack' ? o.move : null;
+    const danger = om && (om.on || om.multi || om.grab || om.area || om.beam);
+    const threat = strike || shot || (danger && d < (om.beam ? 9 : om.area ? om.area[om.area.length - 1].radius : om.lunge?.[2] > 8 ? 4.5 : 1.9) ? o : null);
     const id = threat === o ? o.move : threat;
-    if (threat && id !== this.seen) { this.seen = id; this.plan = { at: l.react * (.7 + r() * .6), act: r() < l.block ? (strike ? 'escape' : r() < .18 ? 'dodge' : 'block') : null }; }
+    if (threat && id !== this.seen) { this.seen = id; this.plan = { at: l.react * (.7 + r() * .6), act: r() < l.block ? (strike ? 'escape' : om?.grab ? 'dodge' : om?.area?.some(z => z.ground) || shot?.p.style === 'wave' && r() < .5 ? 'jump' : r() < .18 ? 'dodge' : 'block') : null }; }
     if (!threat) this.seen = null;
     if (this.plan && (this.plan.at -= dt) <= 0) {
       const p = this.plan; this.plan = null;
       if (p.act === 'dodge') out.press.push('dodge');
+      else if (p.act === 'jump') out.jump = true;
       else if (p.act === 'escape') { this.hold = { x: -dir, down: false, block: false, run: false }; this.holdT = .35; }
-      else if (p.act === 'block') { this.hold = { x: 0, down: o.move?.height === 'low', block: true, run: false }; this.holdT = .42; }
+      else if (p.act === 'block') { this.hold = { x: 0, down: o.move?.height === 'low' || !!shot?.p.low, block: true, run: false }; this.holdT = .42; }
     }
 
     /* finish a combo after a hit connects */
@@ -361,10 +459,15 @@ export class Brain {
     if (this.t <= 0 && me.neutral && this.holdT <= 0) {
       this.t = l.react * (.8 + r());
       const q = r();
-      if (me.meter >= 100 && d < 3 && r() < l.special) out.press.push('ult');
+      const moves = me.info.moves, u = moves.ult, ready = k => me.meter >= moves[k].cost && me.cool <= 0;
+      const fits = k => d <= moves[k].range && !(moves[k].counter && o.state !== 'attack');
+      const useful = ['s1', 's2'].filter(k => ready(k) && fits(k));
+      const useSpecial = k => { if (k === 's2') out.down = true; out.press.push('sp'); };
+      if (me.meter >= 100 && d < (u.beam || u.shots || u.strikes || u.slow ? 6 : 2.6) && r() < l.special) out.press.push('ult');
+      else if (useful.length && d < 2.6 && r() < l.special * .22) useSpecial(useful[r() * useful.length | 0]);
       else if (o.y > .4 && d < 1.7 && q < l.block + .15) { out.down = true; out.press.push('hp'); }
       else if (d > 2.6) {
-        if (me.meter >= 35 && me.cool <= 0 && r() < l.special * .55) out.press.push('sp');
+        if (useful.length && r() < l.special * .55) useSpecial(useful[r() * useful.length | 0]);
         else { this.hold = { x: dir, down: false, block: false, run: q < .45 }; this.holdT = .3 + r() * .3; }
       } else if (d > 1.35) {
         if (q < l.attack * .4) out.press.push(r() < .5 ? 'hk' : 'lk');

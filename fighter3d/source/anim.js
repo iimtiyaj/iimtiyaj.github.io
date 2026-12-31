@@ -6,7 +6,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
 const X = V(1, 0, 0), Y = V(0, 1, 0);
 
-export function buildClips(model, sources) {
+export function buildClips(model, sources, info = {}) {
   const bones = [];
   model.traverse(o => { if (o.isBone) bones.push(o); });
   const B = Object.fromEntries(bones.map(b => [b.name, b]));
@@ -76,7 +76,8 @@ export function buildClips(model, sources) {
   const home = { fl: wp(B.foot_l), fr: wp(B.foot_r), hl: wp(B.hand_l), hr: wp(B.hand_r) };
   const footRot = { l: B.foot_l.getWorldQuaternion(Q()), r: B.foot_r.getWorldQuaternion(Q()) };
 
-  /* pose parameters; anything omitted stays in the guard stance */
+  const height = B.Head.getWorldPosition(V()).y / 1.6;
+  /* pose parameters; anything omitted stays in the guard stance. Hand targets are for a 1.82 m body. */
   function pose(p) {
     reset();
     if (p.pel) {
@@ -98,8 +99,10 @@ export function buildClips(model, sources) {
       if (p.yaw) fq.premultiply(Q().setFromAxisAngle(Y, p.yaw * 0.7));
       setWorld(B['foot_' + s], fq);
       const hand = p['h' + s];
-      if (hand) ik(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], V(...hand), V(side * 0.7, -1, -0.2));
+      if (hand) ik(B['upperarm_' + s], B['lowerarm_' + s], B['hand_' + s], V(...hand).multiplyScalar(height), V(side * 0.7, -1, -0.2));
     }
+    /* a full-body turn, legs included */
+    if (p.spin) turn(B.pelvis, Q().setFromAxisAngle(Y, p.spin));
   }
 
   const ease = t => t * t * (3 - 2 * t);
@@ -108,7 +111,7 @@ export function buildClips(model, sources) {
     for (const k of keys) {
       let u = a[k], v = b[k];
       if (u === undefined || v === undefined) {
-        const base = k === 'hl' || k === 'hr' ? home[k].toArray() : k[0] === 'k' ? [k[1] === 'l' ? 0.25 : -0.25, 0, 1] : Array.isArray(u ?? v) ? [0, 0, 0] : 0;
+        const base = k === 'hl' || k === 'hr' ? home[k].clone().divideScalar(height).toArray() : k[0] === 'k' ? [k[1] === 'l' ? 0.25 : -0.25, 0, 1] : Array.isArray(u ?? v) ? [0, 0, 0] : 0;
         u ??= base; v ??= base;
       }
       out[k] = Array.isArray(u) ? u.map((n, i) => n + (v[i] - n) * t) : u + (v - u) * t;
@@ -132,7 +135,27 @@ export function buildClips(model, sources) {
     return mix(a, b, ease(THREE.MathUtils.clamp((t - t0) / (t1 - t0 || 1), 0, 1)));
   });
 
-  author('guard', 2.4, t => { const s = Math.sin(t / 2.4 * Math.PI * 2); return { pel: [0, s * 0.012 - 0.012, 0], lean: s * 0.02, hl: home.hl.clone().add(V(0, s * 0.012, 0)).toArray(), hr: home.hr.clone().add(V(0, s * 0.008, 0)).toArray() }; });
+  /* each fighter has an own ready stance, breathing on top of it */
+  const rh = [home.hl, home.hr].map(v => v.clone().divideScalar(height).toArray());
+  const STANCE = {
+    ryuzen: { pel: [0, -.07, 0], hl: [.14, 1.36, .48], hr: [-.2, 1.08, .12], fl: [.07, 0, .08], fr: [-.1, 0, -.08] },
+    shinrei: { pel: [0, -.2, 0], lean: .28, head: -.2, hl: [.18, 1.0, .42], hr: [-.34, .92, -.12], fl: [.06, 0, .2], fr: [-.1, 0, -.2] },
+    reigo: { pel: [0, -.09, 0], lean: .1, hl: [.1, 1.45, .3], hr: [-.12, 1.42, .2] },
+    nejiro: { pel: [0, -.1, 0], hl: [.04, 1.22, .52], hr: [-.16, 1.12, .18], twist: -.25, fl: [0, 0, .14], fr: [-.06, 0, -.1] },
+    raiden: { pel: [0, -.02, 0], lean: -.08, head: .08, hl: [.26, .92, .12], hr: [-.14, 1.38, .26] },
+    kaizen: { pel: [0, -.18, 0], hl: [.12, 1.14, .5], hr: [-.3, 1.3, .0], fl: [.1, 0, .12], fr: [-.14, 0, -.12] },
+    kairo: { pel: [0, -.08, 0], lean: .14, hl: [.18, 1.22, .42], hr: [-.22, 1.2, .24], fl: [.06, 0, .1] },
+    darius: { pel: [0, -.14, 0], lean: .26, head: -.18, hl: [.34, 1.16, .34], hr: [-.34, 1.16, .3], fl: [.14, 0, .02], fr: [-.14, 0, -.04] },
+    vanguard: { pel: [0, -.06, 0], hl: [.12, 1.38, .36], hr: [-.12, 1.34, .22], fl: [.02, 0, .1] },
+    zorvax: { pel: [0, .0, 0], lean: -.1, head: .1, hl: [.36, 1.02, .2], hr: [-.36, 1.02, .2], fl: [.1, 0, 0], fr: [-.1, 0, 0] },
+    auron: { pel: [0, -.05, 0], hl: [.2, 1.3, .4], hr: [-.28, 1.06, .06] },
+    veyron: { pel: [0, -.11, 0], lean: .06, hl: [.28, 1.14, .3], hr: [-.28, 1.14, .3], fl: [.13, 0, .06], fr: [-.13, 0, -.06] },
+    kael: { pel: [0, -.1, 0], twist: -.2, hl: [.14, 1.12, .34], hr: [-.14, 1.02, .34], fl: [.02, 0, .16], fr: [-.08, 0, -.16] },
+    rhaizen: { pel: [0, -.04, 0], lean: .05, hl: [.24, .96, .18], hr: [-.24, .98, .14] },
+    zayron: { pel: [0, -.08, 0], hl: [.1, 1.48, .44], hr: [-.3, 1.0, .18], fl: [.08, 0, .1], fr: [-.1, 0, -.1] },
+  };
+  const G = STANCE[info.id] || { hl: rh[0], hr: rh[1] };
+  author('guard', 2.4, t => { const s = Math.sin(t / 2.4 * Math.PI * 2), p = G.pel || [0, 0, 0]; return { ...G, pel: [p[0], p[1] + s * .012 - .012, p[2]], lean: (G.lean || 0) + s * .022, hl: [G.hl[0], G.hl[1] + s * .014, G.hl[2]], hr: [G.hr[0], G.hr[1] + s * .01, G.hr[2]] }; });
   author('walk', 0.62, t => {
     const u = t / 0.62 * Math.PI * 2, a = Math.sin(u), b = Math.cos(u);
     return { pel: [0, -0.03 + Math.abs(b) * 0.025, 0], fl: [0, Math.max(0, b) * 0.11, a * 0.17], fr: [0, Math.max(0, -b) * 0.11, -a * 0.17], twist: a * 0.05 };
@@ -171,6 +194,46 @@ export function buildClips(model, sources) {
   keys('charge', [[0, {}], [0.3, { pel: [0, -0.14, -0.05], lean: 0.15, twist: -0.6, hr: [-0.38, 1.0, -0.2], hl: [0.05, 1.15, 0.4] }],
     [0.45, { pel: [0, -0.08, 0.16], lean: 0.22, twist: 0.45, hr: [0.02, 1.32, 0.72], hl: [0.12, 1.28, 0.6] }],
     [0.68, { pel: [0, -0.08, 0.16], lean: 0.22, twist: 0.45, hr: [0.02, 1.32, 0.72], hl: [0.12, 1.28, 0.6] }], [0.9, {}]]);
+
+  /* school-specific strikes and special poses */
+  const hold = (name, wind, hit, end, t1 = .3, t2 = .42, t3 = .7, dur = .9) => keys(name, [[0, {}], [t1, wind], [t2, hit], [t3, end || hit], [dur, {}]]);
+  hold('palm', { twist: -.6, pel: [0, -.1, -.06], hr: [-.34, 1.14, -.12], hl: [.1, 1.3, .42] }, { twist: .55, pel: [0, -.12, .2], lean: .2, hr: [.0, 1.36, .82], hl: [.22, 1.1, .02], fl: [.04, 0, .28] }, null, .14, .24, .36, .56);
+  hold('doublePalm', { pel: [0, -.14, -.1], twist: -.35, hl: [-.02, 1.08, .02], hr: [-.3, 1.08, -.14] }, { pel: [0, -.13, .2], lean: .24, hl: [.09, 1.34, .76], hr: [-.09, 1.3, .76], fl: [.04, 0, .28] }, null, .18, .3, .5, .72);
+  hold('castUp', { pel: [0, -.2, 0], lean: .2, hl: [.14, 1.0, .24], hr: [-.14, 1.0, .24], fl: [.14, 0, 0], fr: [-.14, 0, 0] }, { pel: [0, -.06, 0], lean: -.2, head: -.3, hl: [.48, 1.95, .08], hr: [-.48, 1.95, .08], fl: [.18, 0, 0], fr: [-.18, 0, 0] }, null, .35, .6, 1.3, 1.6);
+  hold('counter', { pel: [0, -.18, -.08], lean: .05, twist: -.5, hl: [.1, 1.34, .42], hr: [-.2, 1.56, .08] }, { pel: [0, -.2, -.1], lean: .06, twist: -.55, hl: [.1, 1.34, .46], hr: [-.22, 1.6, .06] }, null, .1, .2, .6, .8);
+  hold('slash', { twist: -.5, lean: -.1, hr: [-.42, 1.9, -.05], hl: [.2, 1.2, .3] }, { twist: .6, pel: [0, -.16, .14], lean: .32, hr: [.3, .82, .62], hl: [.34, 1.1, -.06], fl: [.04, 0, .22] }, null, .2, .31, .44, .66);
+  hold('slashFlat', { twist: -.85, pel: [0, -.08, -.02], hr: [-.66, 1.32, .0] }, { twist: .75, pel: [0, -.1, .1], hr: [.4, 1.3, .55], hl: [.36, 1.15, -.05] }, null, .12, .26, .34, .5);
+  hold('thrust', { twist: -.6, pel: [0, -.14, -.08], hr: [-.3, 1.1, -.18] }, { twist: .3, pel: [0, -.2, .28], lean: .3, hr: [.02, 1.22, .92], hl: [.3, 1.05, -.2], fl: [.04, 0, .4], fr: [-.05, 0, -.2] }, null, .18, .28, .52, .72);
+  hold('backfist', { twist: .8, hr: [.2, 1.42, .14] }, { twist: -.75, pel: [0, -.04, .08], hr: [-.04, 1.46, .82], hl: [.12, 1.3, .2] }, null, .15, .25, .34, .56);
+  hold('elbow', { twist: -.6, hr: [-.34, 1.36, .02] }, { twist: .7, pel: [0, -.08, .2], lean: .2, hr: [.18, 1.45, .28], hl: [.2, 1.2, .1], fl: [.03, 0, .24] }, null, .1, .18, .26, .42);
+  hold('hammer', { lean: -.25, pel: [0, .0, -.04], hl: [.08, 2.02, -.02], hr: [-.08, 2.04, -.02] }, { lean: .5, pel: [0, -.26, .14], head: -.2, hl: [.07, .84, .62], hr: [-.07, .84, .62], fl: [.06, 0, .18] }, null, .24, .34, .46, .66);
+  hold('knee', { pel: [0, -.1, 0], hl: [.12, 1.5, .4], hr: [-.12, 1.45, .35] }, { pel: [0, .04, .2], lean: -.18, fr: [.08, .72, .34], kr: [0, .4, 1], pr: .9, hl: [.3, 1.1, .1], hr: [-.3, 1.1, .1] }, null, .1, .2, .34, .5);
+  keys('axeKick', [[0, {}], [.14, { pel: [0, -.02, -.04], fr: [.1, .6, .3] }], [.26, { pel: [0, .02, .0], lean: -.38, fr: [.1, 1.72, .62], pr: -.3, hr: [-.45, 1.2, -.05] }], [.4, { pel: [0, -.08, .18], lean: .16, fr: [.1, .5, .98], pr: .4, hr: [-.45, 1.1, -.1] }], [.7, {}]]);
+  author('spinKick', .95, t => {
+    const u = THREE.MathUtils.clamp((t - .1) / .72, 0, 1), up = Math.sin(Math.min(1, u * 3) * Math.PI / 2) * (u < .85 ? 1 : (1 - u) / .15);
+    return { spin: u * Math.PI * 6, pel: [0, .02 * up, 0], lean: -.3 * up, fr: [-.1 * up, 1.0 * up, .78 * up], pr: up, kr: [-.3, 1, .4], hl: [.46, 1.35, .1], hr: [-.46, 1.35, -.1] };
+  });
+  author('flurry', 1, t => {
+    const a = Math.max(0, Math.sin(t * Math.PI * 8)), b = Math.max(0, -Math.sin(t * Math.PI * 8));
+    return { pel: [0, -.12, .08], lean: .18, twist: (a - b) * .35, hl: [.08, 1.34, .28 + a * .52], hr: [-.08, 1.3, .28 + b * .52], fl: [.05, 0, .2], fr: [-.06, 0, -.14] };
+  });
+  hold('rush', { twist: -.7, pel: [0, -.2, -.1], lean: .3, hr: [-.36, 1.1, -.2], hl: [.12, 1.25, .45] }, { twist: .5, pel: [0, -.22, .24], lean: .46, head: -.3, hr: [.02, 1.2, .86], hl: [.34, 1.15, -.3], fl: [.04, 0, .34], fr: [-.05, .04, -.3] }, null, .24, .36, .66, .9);
+  hold('groundPunch', { lean: -.1, pel: [0, .02, 0], hr: [-.2, 1.9, .05] }, { pel: [0, -.52, .08], lean: .62, head: -.35, hr: [.0, .16, .52], hl: [.42, .8, -.12], fl: [.1, 0, .16], fr: [-.14, 0, -.3] }, null, .24, .38, .62, .9);
+  hold('grab', { pel: [0, -.14, .04], lean: .2, hl: [.3, 1.35, .5], hr: [-.3, 1.35, .5] }, { pel: [0, -.02, .1], lean: -.22, hl: [.14, 1.82, .42], hr: [-.14, 1.82, .42] }, { pel: [0, -.3, .16], lean: .5, hl: [.14, .6, .62], hr: [-.14, .6, .62] }, .2, .4, .64, .9);
+  keys('airSmash', [[0, AIR], [.3, { ...AIR, lean: -.3, hl: [.08, 2.02, 0], hr: [-.08, 2.02, 0] }], [.68, { ...AIR, lean: .45, hl: [.08, .9, .6], hr: [-.08, .9, .6] }], [.95, CR]]);
+  keys('airKickLong', [[0, AIR], [.18, { pel: [0, 0, 0], lean: -.4, yaw: .5, fr: [.08, .62, 1.02], fl: [.05, .55, .1] }], [.38, { ...AIR, yaw: -.3 }], [.55, { pel: [0, 0, 0], lean: -.4, yaw: .7, fr: [.08, .9, .95], fl: [.05, .5, .1] }], [.95, AIR]]);
+  /* victory and defeat */
+  const WIN = {
+    bow: { pel: [0, -.02, -.1], lean: .6, head: .2, hl: [.04, 1.02, .34], hr: [-.04, 1.02, .34], fl: [-.06, 0, 0], fr: [.06, 0, 0] },
+    fist: { lean: -.1, head: -.15, hr: [-.22, 2.12, .08], hl: [.26, .98, .06] },
+    arms: { lean: -.12, head: -.25, hl: [.62, 1.72, .06], hr: [-.62, 1.72, .06], fl: [.16, 0, 0], fr: [-.16, 0, 0] },
+    cross: { lean: -.06, head: .04, hl: [-.14, 1.3, .2], hr: [.14, 1.25, .24], fl: [.06, 0, 0], fr: [-.06, 0, 0] },
+    blade: { lean: -.05, twist: -.3, hr: [-.55, 1.0, .25], hl: [.1, 1.3, .25], head: .1 },
+  };
+  const winner = { ryuzen: 'fist', shinrei: 'blade', reigo: 'fist', nejiro: 'bow', raiden: 'cross', kaizen: 'bow', kairo: 'arms', darius: 'cross', vanguard: 'cross', zorvax: 'arms', auron: 'fist', veyron: 'cross', kael: 'blade', rhaizen: 'fist', zayron: 'arms' }[info.id] || 'fist';
+  keys('victory', [[0, {}], [.5, WIN[winner]], [1.5, { ...WIN[winner], pel: [0, -.015, 0] }], [2.4, WIN[winner]]]);
+  keys('defeat', [[0, {}], [.7, { pel: [0, -.5, -.06], lean: .34, head: .4, fl: [.06, 0, .26], fr: [-.08, .08, -.42], hl: [.16, .66, .34], hr: [-.34, .36, .04] }],
+    [2, { pel: [0, -.52, -.06], lean: .42, head: .5, fl: [.06, 0, .26], fr: [-.08, .08, -.42], hl: [.16, .62, .32], hr: [-.34, .34, .04] }]]);
 
   reset();
   return clips;

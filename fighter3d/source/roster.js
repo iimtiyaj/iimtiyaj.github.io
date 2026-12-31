@@ -1,28 +1,28 @@
-export const UNIVERSES = ['Dojo Circuit', 'Hidden Paths', 'Skyforce', 'Steel Order'];
-// name, title, body(m/f), cloth, accent, hair, hp, speed, special(w=projectile,l=lunge), special name, damage, weapon length
-const R = [
- ['BRAM','Iron Palm','m','#e8e2d4','#7a1f1f','#2a1a12',220,1,'w','Temple Bell',16,0],
- ['SOLENNE','Ring Tactician','f','#243d2e','#d8b04a','#101010',204,1.1,'l','Gilded Rush',15,0],
- ['OKORO','Harbour Boxer','m','#14304a','#e8742a','#0c0a09',236,.94,'l','Anchor Drive',20,0],
- ['PILAR','Flamenco Kicker','f','#5a0f22','#f2c9a0','#3a1408',200,1.14,'w','Red Fan',14,0],
- ['VOSK','The Warden','m','#22232a','#8a3ad0','#888890',248,.88,'l','Iron Verdict',22,0],
- ['TAMSIN','Lantern Scout','f','#3c3550','#ffd36a','#c8a878',198,1.16,'w','Lantern Dart',13,0],
- ['RUNE','Frost Courier','m','#c9dde6','#2f7f9f','#e8f0f4',208,1.08,'w','Hoarfrost',17,0],
- ['MIRREN','Root Binder','f','#35421f','#b58a4a','#4a2f18',226,.96,'l','Bramble Surge',18,0],
- ['CASSIAN','Ink Strategist','m','#1b1b22','#d8d8d0','#1a1a2a',212,1.04,'w','Ink Lance',16,0],
- ['NOOR','Mirage Dancer','f','#4a2a55','#4ee0c0','#140c18',196,1.15,'l','Heat Shimmer',14,0],
- ['HALVARD','Thunder Smith','m','#4a3a2a','#ffe25a','#b0602a',240,.92,'w','Anvil Bolt',20,0],
- ['IXCHEL','Comet Pilot','f','#0f4a48','#ff7ab0','#231018',202,1.12,'l','Comet Tail',16,0],
- ['QUILL','Gravity Monk','m','#b86a20','#3a2060','#d8d0c0',228,.98,'w','Heavy Star',18,0],
- ['ZURI','Solar Cadet','f','#e8e0c0','#e0501a','#2a120a',206,1.08,'w','Sunspot',15,0],
- ['MORROW','Void Regent','m','#101018','#e03050','#404058',232,1,'l','Eclipse Step',19,0],
- ['ALDRIC','Oath Greatsword','m','#4a5260','#c8a050','#7a5a30',244,.9,'l','Oathcleave',22,1.15],
- ['SEREN','Twin Fang','f','#1f2a44','#b0c8e0','#d0d4e0',200,1.14,'l','Crosswind',15,.6],
- ['KOJO','Reed Saber','m','#203a30','#e8e8d8','#0c0c0c',210,1.08,'w','Reed Arc',16,.85],
- ['BRIAR','Thorn Rapier','f','#3a1028','#60d080','#8a1c1c',204,1.1,'l','Needle Waltz',17,.9],
- ['GARRET','Shield Captain','m','#263c6a','#d8d8d8','#a07040',246,.93,'w','Aegis Throw',17,.7],
+export const UNIVERSES = [
+  { name: 'Veiled Valley', tag: 'Shinobi of the hidden paths', arena: 'valley' },
+  { name: 'World Circuit', tag: 'Martial arts champions', arena: 'colosseum' },
+  { name: 'Celestial Reach', tag: 'Warriors beyond the sky', arena: 'celestial' },
 ];
-export const CHARS = R.map(([name,title,b,cloth,accent,hair,hp,speed,type,sn,dmg,blade], i) => ({
-  id: name.toLowerCase(), name, title, female: b === 'f', cloth, accent, hairColor: hair, hp, speed, type, sn, dmg, blade,
-  universe: Math.floor(i / 5), color: accent, special: 's_' + name.toLowerCase(), ultimate: i % 2 ? 'tempest' : 'phoenix', un: sn + ' Finale'
-}));
+/* id, name, title, [health, attack, defence, speed] out of 10, colour, costume colours [cloth, second, leather, trim, metal], hair */
+const R = [
+  ['ryuzen', 'RYUZEN', 'The Unbreakable', [8, 8, 7, 7], '#ff7a22', ['#7e1f16', '#22212a', '#2c1c14', '#c99a48', '#8b8f99'], '#541c10'],
+  ['shinrei', 'SHINREI', 'The Silent Blade', [6, 7, 5, 10], '#8f7bff', ['#141a30', '#2b2450', '#16141c', '#8a86b8', '#6c7290'], '#100e18'],
+  ['reigo', 'REIGO', 'The Determined', [8, 9, 6, 8], '#ffd060', ['#56482f', '#b8a887', '#2a2018', '#8c2a1c', '#777'], '#17100b'],
+  ['nejiro', 'NEJIRO', 'The Prodigy', [7, 6, 10, 7], '#3fe0d0', ['#c3c9cf', '#23384a', '#1c2630', '#2a7f86', '#7d8f9c'], '#2a201a'],
+  ['raiden', 'RAIDEN', 'The Lone Star', [7, 7, 6, 8], '#e0305f', ['#2c0d1d', '#111016', '#191016', '#8a2846', '#55505c'], '#b4b4c4'],
+  ['kaizen', 'KAIZEN', 'The Wandering Master', [7, 7, 8, 6], '#55c8ff', ['#8a5a2a', '#3d4a35', '#4a3020', '#d8c49a', '#888'], '#aaa49c'],
+  ['kairo', 'KAIRO', 'The Inferno Striker', [7, 10, 5, 8], '#ff4a10', ['#7a120a', '#c8641a', '#1a1210', '#e0a030', '#5a4a44'], '#8a2408'],
+  ['darius', 'DARIUS', 'The Silent Combatant', [10, 9, 8, 3], '#e8b070', ['#2d2a26', '#141416', '#3a2416', '#8a6a40', '#6e6a66'], '#120e0c'],
+  ['vanguard', 'VANGUARD', 'The Iron Commander', [9, 7, 9, 5], '#8fd858', ['#3a4430', '#232830', '#1c1a16', '#b0a478', '#4e5a58'], '#60503a'],
+  ['zorvax', 'ZORVAX', 'The Dark Overlord', [9, 9, 8, 4], '#b23cff', ['#1c0e2a', '#3a0a40', '#140c1a', '#6a5090', '#2c2438'], '#c4c4d8'],
+  ['auron', 'AURON', 'The Celestial Warrior', [8, 8, 7, 8], '#ffe27a', ['#e8e2d0', '#1f2f5a', '#5a3a22', '#d0a840', '#e0c888'], '#b07c3c'],
+  ['veyron', 'VEYRON', 'The Prideful Conqueror', [8, 10, 7, 6], '#ff3b3b', ['#5a0c12', '#141014', '#1a1012', '#a87838', '#3a3036'], '#48080c'],
+  ['kael', 'KAEL', 'The Time Guardian', [7, 8, 7, 7], '#36f0c0', ['#12363a', '#1c1c22', '#3a281a', '#c0a060', '#aab4bc'], '#241810'],
+  ['rhaizen', 'RHAIZEN', 'The Hidden Power', [7, 8, 7, 8], '#c890ff', ['#4a4658', '#1a1820', '#241c24', '#b8b0c8', '#726c80'], '#7a6e74'],
+  ['zayron', 'ZAYRON', 'The Ultimate Fusion', [8, 9, 8, 8], '#ffc23a', ['#173a78', '#181626', '#201820', '#d0a038', '#c8ccd8'], '#241c2c'],
+];
+export const CHARS = R.map(([id, name, title, stats, color, [cloth, second, leather, trim, metal], hair], i) => {
+  const [hp, atk, def, spd] = stats;
+  return { id, name, title, stats, color, cloth, second, leather, trim, metal, hair, universe: i / 5 | 0,
+    hp: 160 + hp * 10, attack: .8 + atk * .03, defence: 1.18 - def * .03, speed: .72 + spd * .045 };
+});

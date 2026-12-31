@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eOhxlmr1tv2dZg94sAnOiw4DbJujmbpVpgi5EBPrMRA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6XbuoQMDpAcQRfmO/fFULgDDSmnlrJ/CO3R/hy5nYlo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Games · Imtiyaj Alam</title>
@@ -2250,8 +2250,8 @@ const Rules=(()=>{
    destroy(){dead=true;real?.destroy();note?.remove();back.replaceChildren(...label)}
   };
  }
- GAMES.push({order:9,id:'duel',name:'Apex Duel',cat:'Fighting',landscape:true,blurb:'Cinematic 3D fighting.',
-  how:['Win two rounds. Desktop: A D move (double-tap or Shift to run), W jump, S crouch, L block, Space dodge.','J / K light and heavy punch, U / I light and heavy kick. Hold S for low attacks and the uppercut; forward + K is a hook.','O uses your special (35 energy). H unleashes the ultimate when the energy bar is full.','Chain light hits into heavy ones for combos. Block just before impact for a perfect counter. Sweeps must be blocked low.','Phone: drag the stick to move, push up to jump and down to crouch; use the buttons to fight. Landscape works best.'],
+ GAMES.push({order:9,id:'duel',name:'Apex Duel',cat:'Fighting',landscape:true,blurb:'Cinematic 3D fighting. 15 original fighters.',
+  how:['Win two rounds. Desktop: A D move (double-tap or Shift to run), W jump, S crouch, L block, Space dodge.','J / K light and heavy punch, U / I light and heavy kick. Hold S for low attacks and the uppercut; forward + K is a hook.','O uses your special and S + O your second special. H unleashes the ultimate when the energy bar is full.','Chain light hits into heavy ones for combos. Block just before impact for a perfect counter. Sweeps must be blocked low.','Phone: drag the stick to move, push up to jump and down to crouch; use the buttons to fight; hold down and tap Special for the second special. Landscape works best.'],
   options:[{k:'level',label:'CPU difficulty',d:'medium',v:[['easy','Easy'],['medium','Medium'],['hard','Hard']]},{k:'rounds',label:'Rounds to win',d:2,v:[[1,'1'],[2,'2'],[3,'3']]}],
   best:()=>{const w=store.get('duel.wins',0);return w?`Matches won: ${w}`:''},
   thumb(g,w,h){const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#2a1740');bg.addColorStop(1,'#b4532f');g.fillStyle=bg;g.fillRect(0,0,w,h);

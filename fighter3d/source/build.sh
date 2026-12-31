@@ -1,4 +1,5 @@
+#!/bin/sh
+# Rebuild the game bundle. Run from this folder after `npm install`.
 set -e
-python3 integrate.py
-npx esbuild src/main.js --bundle --minify --format=iife --outfile=out/fighter3d/fighter3d.js --log-level=warning --legal-comments=inline "--banner:js=/*! Apex Duel. Bundles three.js (MIT, (c) three.js authors). Characters and animations: Quaternius (CC0). See CREDITS.md */"
-ls -l out/games.html out/fighter3d/fighter3d.js | awk '{print $5,$9}'
+npx esbuild main.js --bundle --minify --format=iife --outfile=../fighter3d.js --log-level=warning \
+  "--banner:js=/*! Apex Duel. Bundles three.js (MIT, (c) three.js authors). Human base mesh and morphs: MakeHuman/MPFB (CC0). Animations: Quaternius (CC0). See CREDITS.md */"

@@ -1,19 +1,19 @@
-import { CHARS } from './roster.js';
+import { CHARS, UNIVERSES } from './roster.js';
 import { select } from './select.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadFighter, wind } from './fighters.js';
 /* Apex Duel: a self-contained 3D fighting game that plugs into the Game Zone engine.
    The site calls Fighter3D.create() and then drives view / update / draw / key / release / destroy. */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildClips, Animator } from './anim.js';
+import { Animator } from './anim.js';
 import { Match, Fighter, Brain, ROSTER } from './sim.js';
-import { buildArena, environment } from './world.js';
+import { buildArena, environment, THEMES } from './world.js';
 import { Effects } from './fx.js';
 import { audio } from './audio.js';
 import { createHud } from './hud.js';
@@ -22,152 +22,82 @@ const BASE = new URL('assets/', document.currentScript.src).href;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 
-/* ---------- characters ---------- */
-const LOOK = Object.fromEntries(CHARS.map(c => [c.id, { base: c.female ? 'nyra' : 'kael', hair: c.female ? ['nyra_hair'] : c.hp % 4 ? ['kael_hair'] : ['kael_hair', 'kael_beard'],
-  hairColor: c.hairColor, cloth: c.cloth, second: c.accent, trim: c.accent, glow: c.accent, female: c.female, blade: c.blade }]));
-
-/* fight clothing painted and slightly inflated on the body mesh, in bind-pose space */
-function costume(material, look, headY, glow) {
-  const m = new THREE.MeshPhysicalMaterial({ map: material.map, normalMap: material.normalMap, roughnessMap: material.roughnessMap, roughness: 1, sheen: .25, sheenColor: new THREE.Color('#ff9a70'), clearcoat: .12, clearcoatRoughness: .45 });
-  const col = c => ({ value: new THREE.Color(c) });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { cCloth: col(look.cloth), cSecond: col(look.second), cTrim: col(look.trim), cGlow: col(look.glow), uGlow: glow, uS: { value: headY / 1.6 }, uFem: { value: look.female ? 1 : 0 } });
-    const regions = `
-      uniform float uS, uFem;
-      /* returns vec3(cloth type, trim amount, thickness) */
-      vec3 wear(vec3 q){
-        vec3 p = q / uS; float x = abs(p.x), y = p.y, type = 0., trim = 0., th = 0.;
-        float arm = step(.215, x) * step(1.2, y);
-        if(uFem < .5){
-          if(y < 1.055 && arm < .5){ type = 1.; th = .012 + .02*smoothstep(.95,.55,y)*smoothstep(.2,.32,y); }
-          if(y < .27){ type = 2.; th = .012; trim = step(.245,y); }
-          if(y > .985 && y < 1.075 && arm < .5){ type = 3.; th = .026; trim = step(abs(y-1.03),.008); }
-          if(y >= 1.075 && y < 1.475 && x < .2 && !(p.z > 0. && x < .035 + max(0., y-1.12)*.24)){ type = 3.; th = .014; trim = step(x, .05 + max(0., y-1.12)*.24) * step(0.,p.z) + step(.188, x); }
-          if(arm > .5 && x > .5 && x < .775){ type = 2.; th = .008; trim = step(x,.515) + step(.752,x); }
-        } else {
-          if(y < 1.43 && arm < .5){ type = 1.; th = .007; trim = step(abs(x - .15 + (y-1.0)*.04), .007) * step(y,.95) * step(.3,y); }
-          if(y < .42){ type = 2.; th = .016; trim = step(.398,y); }
-          if(y > .995 && y < 1.045 && arm < .5){ type = 3.; th = .018; trim = 1.; }
-          if(y >= 1.14 && y < 1.45 && x < .2){ type = 3.; th = .012; trim = step(y,1.162) + step(x, .012)*step(0.,p.z); }
-          if(arm > .5 && x > .4 && x < .77){ type = 2.; th = .007; trim = step(x,.418); }
-        }
-        return vec3(type, min(trim,1.), th);
-      }`;
-    s.vertexShader = 'varying vec3 vBind;\n' + regions + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vBind = position; transformed += normalize(normal) * wear(position).z * uS;`);
-    s.fragmentShader = 'varying vec3 vBind; uniform vec3 cCloth, cSecond, cTrim, cGlow; uniform float uGlow;\n' + regions + '\n' + s.fragmentShader
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 w = wear(vBind);
-        float weave = sin(vBind.x*900.)*sin(vBind.y*900.)*.5 + sin((vBind.x+vBind.z)*260.)*sin(vBind.y*190.)*.5;
-        if(w.x > .5){
-          vec3 c = w.x > 2.5 ? cSecond : w.x > 1.5 ? cCloth*1.6 : cCloth;
-          diffuseColor.rgb = c * (1. + weave*.14);
-        }
-        diffuseColor.rgb = mix(diffuseColor.rgb, cTrim, w.y);`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        if(w.x > .5) roughnessFactor = w.x > 1.5 && w.x < 2.5 ? .42 : .78 + weave*.08;
-        roughnessFactor = mix(roughnessFactor, .28, w.y);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor = mix(metalnessFactor, .95, w.y);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += cGlow * (w.y * (.12 + uGlow*3.) + step(1.5,w.x)*(1.-step(2.5,w.x))*uGlow*.8);`)
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-        if(w.x > .5) material.clearcoat *= .2;`);
-  };
-  return m;
-}
-
-let assetPromise;
-function loadAssets(onProgress) {
-  return assetPromise ||= (async () => {
-    const loader = new GLTFLoader(), names = ['kael', 'nyra', 'kael_hair', 'kael_beard', 'nyra_hair', 'moves1', 'moves2'];
-    let done = 0;
-    const list = await Promise.all(names.map(n => loader.loadAsync(BASE + n + '.glb').then(g => { onProgress(++done / (names.length + 1)); return g; })));
-    const A = Object.fromEntries(names.map((n, i) => [n, list[i]]));
-    const cache = {};
-    const make = id => {
-      if (cache[id]) return cache[id];
-      const look = LOOK[id], model = cloneSkinned(A[look.base].scene), glow = { value: 0 };
-      model.updateMatrixWorld(true);
-      const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
-      const headY = bones.Head.getWorldPosition(V(0, 0, 0)).y;
-      let body;
-      model.traverse(o => { if (o.isSkinnedMesh) { if (o.material.name.includes('Superhero')) body = o; else if (o.material.name.includes('Hair')) { o.material = o.material.clone(); o.material.color.set(look.hairColor); } o.frustumCulled = false; o.castShadow = true; } });
-      body.material = costume(body.material, look, headY, glow);
-      for (const h of look.hair) {
-        const parts = []; A[h].scene.updateMatrixWorld(true); A[h].scene.traverse(o => { if (o.isSkinnedMesh) parts.push(o); });
-        for (const p of parts) {
-          const skeleton = new THREE.Skeleton(p.skeleton.bones.map(b => bones[b.name]), p.skeleton.boneInverses);
-          const mesh = new THREE.SkinnedMesh(p.geometry, p.material);
-          mesh.material = mesh.material.clone(); mesh.material.color.set(look.hairColor); mesh.material.side = THREE.DoubleSide; mesh.material.alphaTest = .4; mesh.material.transparent = false;
-          mesh.frustumCulled = false; mesh.castShadow = true;
-          body.parent.add(mesh); mesh.bind(skeleton, p.bindMatrix);
-        }
-      }
-      const clips = buildClips(model, [A.moves1, A.moves2]);
-      const rig = new THREE.Group(); rig.add(model);
-      if (look.blade && bones.hand_r) {
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(.06, look.blade, .015), new THREE.MeshStandardMaterial({ color: '#d8e0ea', metalness: .9, roughness: .25 }));
-        sword.geometry.translate(0, look.blade / 2, 0); sword.castShadow = true;
-        model.updateMatrixWorld(true); sword.scale.setScalar(1 / bones.hand_r.getWorldScale(V(0, 0, 0)).x); sword.rotation.x = Math.PI / 2; bones.hand_r.add(sword);
-      }
-      return cache[id] = { rig, model, clips, glow };
-    };
-    onProgress(1);
-    return make;
-  })().catch(e => { assetPromise = null; throw e; });
-}
-
 /* ---------- renderer, arena and post-processing (built once, reused) ---------- */
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, blur: { value: 0 }, heat: { value: 0 }, flash: { value: 0 }, heatAt: { value: new THREE.Vector2(.5, .5) } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, dim: { value: 0 }, warp: { value: 0 }, dash: { value: 0 }, blur: { value: 0 }, heat: { value: 0 }, flash: { value: 0 }, heatAt: { value: new THREE.Vector2(.5, .5) } },
   vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, blur, heat, flash; uniform vec2 heatAt; varying vec2 u;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, blur, heat, flash, dim, warp, dash; uniform vec2 heatAt; varying vec2 u;
     void main(){
       vec2 p = u;
       float h = heat * exp(-dot(u-heatAt,u-heatAt)*40.);
       p += vec2(sin(u.y*90.+time*22.), cos(u.x*80.+time*19.)) * .006 * h;
+      vec2 q = u - .5;
+      p += q * sin(length(q)*34. - time*9.) * .012 * warp;
       vec3 c = texture2D(tDiffuse,p).rgb;
+      /* directional smear for dashes, strongest away from the centre */
+      if(abs(dash) > .02){ vec2 d = vec2(dash*.022*smoothstep(.05,.5,length(q)), 0.); for(int i=1;i<6;i++) c += texture2D(tDiffuse, p + d*(float(i)/5.)).rgb; c /= 6.; }
       if(blur > .01){ vec2 d = (p-.5)*blur*.045; for(int i=1;i<7;i++) c += texture2D(tDiffuse, p - d*float(i)/6.).rgb; c /= 7.; }
       float l = dot(c, vec3(.299,.587,.114));
       c = mix(c * vec3(.94,.98,1.08), c * vec3(1.06,1.0,.93), smoothstep(.15,.7,l));
       c = mix(vec3(l), c, 1.08); c = (c-.5)*1.05+.5;
       c *= 1. - dot(u-.5,u-.5)*.55;
+      float g = dot(c, vec3(.299,.587,.114));
+      c = mix(c, vec3(g)*vec3(.75,1.05,1.15), warp*.6);
+      c *= 1. - dim*(.35 + dot(q,q)*1.4);
       c += vec3(1.,.92,.8)*flash;
       gl_FragColor = vec4(c,1.);
     }`,
 };
 
 let world;
-function buildWorld(quality) {
-  if (world?.quality === quality) return world;
-  if (world) { world.arena.dispose(); world.fx.dispose(); world.env.dispose(); world.composer?.dispose(); world.renderer.dispose(); world.renderer.forceContextLoss(); world.renderer.domElement.remove(); }
+function buildWorld(quality, stageName) {
+  if (world?.quality === quality && world.stage === stageName) return world;
+  if (world) { world.arena.dispose(); world.fx.dispose(); world.env.dispose(); world.composer?.passes.forEach(p => p.dispose?.()); world.composer?.dispose(); world.renderer.dispose(); world.renderer.forceContextLoss(); world.renderer.domElement.remove(); }
+  const th = THEMES[stageName];
   const canvas = document.createElement('canvas');
   canvas.className = 'f3d-gl';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'performance', powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
-  const env = environment(renderer); scene.environment = env; scene.environmentIntensity = .75;
+  const env = environment(renderer, stageName); scene.environment = env; scene.environmentIntensity = .75;
   const camera = new THREE.PerspectiveCamera(34, 1.6, .1, 200);
-  scene.add(new THREE.HemisphereLight('#8a7cc8', '#3a2418', .8));
-  const sun = new THREE.DirectionalLight('#ffd2a8', 2.7); sun.position.set(-3.5, 6, 4.5); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], .85));
+  const sun = new THREE.DirectionalLight(th.key, th.keyI); sun.position.set(-3.5, 6, 4.5); sun.castShadow = true;
   const s = quality === 'high' ? 2048 : 1024; sun.shadow.mapSize.set(s, s); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -2.5, near: 1, far: 16 });
   scene.add(sun, sun.target);
-  const rim = new THREE.DirectionalLight('#6fa0ff', 2.2); rim.position.set(4, 3.5, -5); scene.add(rim);
-  const front = new THREE.DirectionalLight('#fff0e4', .7); front.position.set(1, 2, 7); scene.add(front);
-  const arena = buildArena(scene, quality), fx = new Effects(scene, quality);
+  const rim = new THREE.DirectionalLight(th.rim, 2.3); rim.position.set(4, 3.5, -5); scene.add(rim);
+  const front = new THREE.DirectionalLight('#fff0e4', .9); front.position.set(1, 2, 7); scene.add(front);
+  const arena = buildArena(scene, quality, stageName), fx = new Effects(scene, quality);
+  /* soft contact shadows under each fighter */
+  const blobTex = (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, '#000c'); r.addColorStop(1, '#0000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const blobs = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .8), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = .008; scene.add(m); return m; });
   let composer, bokeh, bloom, grade;
   if (quality !== 'performance') {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 2 }));
     composer.addPass(new RenderPass(scene, camera));
-    if (quality === 'high') { bokeh = new BokehPass(scene, camera, { focus: 3, aperture: .0018, maxblur: .006 }); bokeh.enabled = false; composer.addPass(bokeh); }
+    if (quality === 'high') {
+      bokeh = new BokehPass(scene, camera, { focus: 3, aperture: .0018, maxblur: .006 }); bokeh.enabled = false; composer.addPass(bokeh);
+    }
     bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .3, .4, 1.05); composer.addPass(bloom);
     composer.addPass(new OutputPass());
     grade = new ShaderPass(Grade); composer.addPass(grade);
   }
-  return world = { quality, renderer, scene, camera, sun, arena, fx, env, composer, bokeh, bloom, grade };
+  return world = { quality, stage: stageName, renderer, scene, camera, sun, arena, fx, env, blobs, composer, bokeh, bloom, grade };
+}
+
+/* afterimages: frozen translucent copies used by teleports and phantom attacks */
+function ghostsFor(c, color) {
+  return c.ghosts ||= Array.from({ length: 3 }, () => {
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rig = cloneSkinned(c.rig), bones = [];
+    rig.traverse(o => { if (o.isSkinnedMesh) { o.material = material; o.castShadow = o.receiveShadow = false; o.visible = !['hair', 'eye', 'lash', 'glow'].includes(o.name); } });
+    rig.traverse(o => { if (o.isBone) bones.push(o); });
+    const source = []; c.rig.traverse(o => { if (o.isBone) source.push(o); });
+    rig.visible = false;
+    return { rig, material, bones, source, life: 0 };
+  });
 }
 
 function portraits(w, chars) {
@@ -175,14 +105,14 @@ function portraits(w, chars) {
   renderer.setPixelRatio(1); renderer.setSize(160, 160, false);
   const tone = renderer.toneMapping;
   for (const [id, c] of Object.entries(chars)) {
-    const a = new Animator(c.model, c.clips); a.play('guard', { fade: 0 }); a.update(0);
-    scene.add(c.rig); c.rig.position.set(0, 0, 0); c.rig.rotation.y = .5; c.rig.updateMatrixWorld(true);
+    const a = new Animator(c.model, c.clips); a.play(c.clips.Idle_Loop ? 'Idle_Loop' : 'guard', { fade: 0 }); a.update(0);
+    const parent = c.rig.parent; scene.add(c.rig); c.rig.position.set(0, 0, 0); c.rig.rotation.y = .5; c.rig.updateMatrixWorld(true);
     const head = c.rig.getObjectByName('Head').getWorldPosition(V(0, 0, 0));
-    cam.position.set(head.x + .12, head.y + .06, head.z + 1.15); cam.lookAt(head.x, head.y + .02, head.z);
+    cam.position.set(head.x + .1, head.y + .07, head.z + 1.15); cam.lookAt(head.x, head.y + .025, head.z);
     renderer.render(scene, cam);
     const cv = Object.assign(document.createElement('canvas'), { width: 160, height: 160 });
     cv.getContext('2d').drawImage(renderer.domElement, 0, 0, 160, 160);
-    out[id] = cv; scene.remove(c.rig); a.mixer.stopAllAction();
+    out[id] = cv; scene.remove(c.rig); parent?.add(c.rig); a.mixer.stopAllAction();
   }
   renderer.toneMapping = tone;
   return out;
@@ -193,6 +123,11 @@ const KEYS = { KeyJ: 'lp', KeyK: 'hp', KeyU: 'lk', KeyI: 'hk', KeyO: 'sp', KeyH:
 
 function create(api, opts, env) {
   let playerId, cpuId;
+  const stage = env.view.closest('#stage');
+  if (env.touch() && stage) {
+    if (!document.getElementById('f3d-turn')) document.head.append(Object.assign(document.createElement('style'), { id: 'f3d-turn', textContent: '@media(orientation:portrait){#stage.f3d-land{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}}' }));
+    stage.classList.add('f3d-land');
+  }
   const rounds = +opts.rounds || 2, held = {}, lastTap = {}, touch = { x: 0, down: false, block: false, run: false };
   let press = [], run = false, dead = false, w, match, hud, brain, demoBrain, chars;
   let phase = 'loading', pt = 0, clock = 60, round = 1, time = 0, ts = 1, slow = 0, cw = 800, ch = 500, resized = true, qualityName = '', result = null;
@@ -204,17 +139,22 @@ function create(api, opts, env) {
 
   async function boot() {
     try {
-      const assets = await loadAssets(p => !dead && hud.loading(p));
-      if (dead) return;
-      const pick = opts.demo ? ['bram', 'seren'] : await select(env, assets, Animator, (() => { try { return localStorage.getItem('duel.pick'); } catch { return null; } })());
+      let pick = opts.demo ? (window.__duelPick || ['ryuzen', 'kael']) : await select(env, BASE, (() => { try { return localStorage.getItem('duel.pick'); } catch { return null; } })(), sfx);
       if (dead) return;
       [playerId, cpuId] = pick; try { localStorage.setItem('duel.pick', playerId); } catch {}
-      chars = { [playerId]: assets(playerId), [cpuId]: assets(cpuId) }; qualityName = env.quality(); w = buildWorld(qualityName); w.fx.clear();
+      /* a mirror match gets its own copy of the model */
+      const ids = [playerId, cpuId]; let done = 0;
+      hud.loading(.1);
+      const models = await Promise.all(ids.map((id, i) => loadFighter(BASE, i && id === ids[0] ? { ...ROSTER[id], id, copy: true } : ROSTER[id]).then(m => { hud.loading(.1 + ++done * .45); return m; })));
+      if (dead) return;
+      chars = models; qualityName = env.quality(); w = buildWorld(qualityName, UNIVERSES[ROSTER[cpuId].universe].arena); w.fx.clear();
       env.view.prepend(w.renderer.domElement);
-      const faces = portraits(w, chars);
-      const fighters = [playerId, cpuId].map(id => {
-        const c = chars[id]; w.scene.add(c.rig);
-        return new Fighter(id, c.rig, new Animator(c.model, c.clips));
+      const faces = portraits(w, Object.fromEntries(models.map((m, i) => [i, m])));
+      const fighters = ids.map((id, i) => {
+        const c = chars[i]; w.scene.add(c.rig);
+        const f = new Fighter(id, c.rig, new Animator(c.model, c.clips)); f.i = i;
+        for (const g of ghostsFor(c, f.info.color)) w.scene.add(g.rig);
+        return f;
       });
       match = new Match(fighters[0], fighters[1], onEvent);
       brain = new Brain(opts.level); if (opts.demo) demoBrain = new Brain(opts.level);
@@ -231,37 +171,72 @@ function create(api, opts, env) {
     match.reset(); w.fx.clear(); clock = 60; pt = 0; press = []; slow = 0; ts = 1;
     for (const f of match.f) { if (first) { f.wins = 0; f.meter = 0; f.best = 0; } f.rig.rotation.y = f.face * Math.PI / 2; match.animate(f, 0); match.place(f); }
     phase = first ? 'intro' : 'announce';
-    if (first) match.f.forEach(f => f.anim.play(f === match.f[0] ? 'Chest_Open' : 'Idle_FoldArms_Loop', { fade: 0, loop: f !== match.f[0] }));
+    if (first) match.f.forEach(f => f.anim.play('victory', { fade: 0, loop: false }));
     else hud.banner(round >= rounds * 2 - 1 ? 'FINAL ROUND' : `ROUND ${round}`);
     if (!first) sfx('gong');
+  }
+
+  const ELEM = { wind: '#c8fff0', fire: '#ff6a18', firewind: '#ffb050', lightning: '#7fd8ff', shadow: '#5a3ac0', illusion: '#e0408a', force: '#ffd9a0', energy: '#50e8ff', tech: '#a8f060', dark: '#a030ff', celestial: '#ffe27a', destruct: '#ff3030', time: '#40ffc8', awaken: '#c890ff', fusion: '#ffc23a' };
+  let dimT = 0, dimK = 0, warpT = 0, dashK = 0;
+
+  function snapshot(f, life = .45) {
+    const list = chars[f.i].ghosts, g = list.reduce((a, b) => a.life <= b.life ? a : b);
+    g.life = g.max = life; g.rig.visible = true; g.rig.position.copy(f.rig.position); g.rig.quaternion.copy(f.rig.quaternion);
+    g.bones.forEach((b, i) => { b.position.copy(g.source[i].position); b.quaternion.copy(g.source[i].quaternion); });
+  }
+  /* signature particle work for each element */
+  function flourish(fx, elem, color, x, y, n = 40) {
+    const p = V(x, y, 0), main = ELEM[elem] || color, rand = k => (Math.random() - .5) * k;
+    if (elem === 'wind' || elem === 'firewind') for (let i = 0; i < n * 2; i++) { const a = i * .4, r = .45 + i * .006, h = y - .8 + i * .022; fx.spark(x + Math.cos(a) * r, h, Math.sin(a) * r, -Math.sin(a) * 3, .8, Math.cos(a) * 3, i % 3 && elem === 'firewind' ? '#ff6a18' : '#d0fff0', .09, .45); }
+    if (elem === 'fire' || elem === 'firewind' || elem === 'destruct') for (let i = 0; i < n; i++) fx.spark(x + rand(.8), y + rand(1.2), rand(.6), rand(1), 1 + Math.random() * 3, rand(1), i % 3 ? main : '#ffd060', .18, .4 + Math.random() * .4, -1);
+    if (elem === 'lightning') for (let i = 0; i < 6; i++) fx.lightning(x, y, 0, x + rand(2.2), y + rand(2), rand(.6), .025);
+    if (elem === 'shadow' || elem === 'dark' || elem === 'illusion') { fx.dust(x, n / 2, 1, elem === 'illusion' ? '#3a0a28' : '#14081e', y - .5); fx.burst(p, main, n / 2, 2, .14, .5, 0); }
+    if (elem === 'celestial' || elem === 'awaken' || elem === 'fusion') for (let i = 0; i < n * 1.5; i++) fx.spark(x + rand(.9), Math.random() * .4, rand(.9), 0, 2 + Math.random() * 4, 0, elem === 'fusion' && i % 2 ? '#3aa0ff' : main, .12, .5 + Math.random() * .5, -1);
+    if (elem === 'time') for (let i = 1; i < 4; i++) fx.ring(p, main, i * .9, .3 + i * .15);
+    if (elem === 'energy' || elem === 'tech' || elem === 'force') fx.burst(p, main, n, 3.5, .08, .35, 0);
   }
 
   function onEvent(type, e) {
     const fx = w.fx;
     if (type === 'move') {
-      sfx(e.m.special ? 'charge' : 'whoosh', e.m.heavy ? 1 : .5);
-      if (e.m.special) { hud.callout(e.f === match.f[0] ? 0 : 1, e.m.ultimate ? e.f.info.un : e.f.info.sn); chars[e.f.id].glow.value = 1; }
-      if (e.m.ultimate) { slow = .7; fx.flash = .25; fx.ring(V(e.f.x, 1.1, 0), e.f.info.color, 2.4, .7); sfx('ult'); }
+      const m = e.m;
+      if (m.special) {
+        sfx(m.elem, 1); sfx('charge');
+        hud.callout(e.f.i, m.name || 'COUNTER'); chars[e.f.i].glow.value = 1;
+        flourish(fx, m.elem, e.f.info.color, e.f.x, e.f.y + 1.1, m.ultimate ? 70 : 24);
+      } else sfx(/slash|thrust/.test(m.clip) ? 'swing' : 'whoosh', m.heavy ? 1 : .5);
+      if (m.ultimate) { slow = .7; fx.flash = .25; fx.ring(V(e.f.x, 1.1, 0), e.f.info.color, 2.4, .7); sfx('ult'); if (m.dim) { dimT = m.dur + .4; dimK = m.dim; } }
     } else if (type === 'hit') {
-      const c = e.m.electric ? '#6fdcff' : e.m.fire || e.m.special ? e.a.info.color : '#ffd9a0', heavy = e.m.heavy;
+      const elem = e.m.elem, c = elem ? ELEM[elem] : '#ffd9a0', heavy = e.m.heavy;
       fx.burst(e.pos, c, heavy ? 46 : 20, heavy ? 5 : 3, heavy ? .12 : .08); fx.burst(e.pos, '#ffffff', 5, 2, .09, .14, 0);
       fx.ring(e.pos, c, heavy ? 1.1 : .6, .28); fx.light(e.pos, c, heavy ? 40 : 18);
       fx.shake = Math.max(fx.shake, heavy ? .3 : .12);
       if (heavy) { fx.dust(e.d.x, 14); fx.rocks(e.d.x, e.m.special || e.ko ? 12 : 4); }
-      if (e.m.electric) for (let i = 0; i < 3; i++) fx.lightning(e.pos.x, e.pos.y, e.pos.z, e.pos.x + (Math.random() - .5) * 1.6, e.pos.y + (Math.random() - .5) * 1.6, e.pos.z, .025);
-      if (e.finisher) { fx.flash = .7; fx.shake = .6; fx.ring(V(e.d.x, .05, 0), '#ff7a1a', 4, .8, true); fx.rocks(e.d.x, 30, 4.5); for (let i = 0; i < 200; i++) fx.spark(e.d.x + (Math.random() - .5) * .7, Math.random() * .3, (Math.random() - .5) * .7, (Math.random() - .5), 2 + Math.random() * 6, (Math.random() - .5), i % 3 ? '#ff5a10' : '#ffc040', .25, .5 + Math.random() * .6, -1); sfx('boom'); }
+      if (elem) flourish(fx, elem, c, e.pos.x, e.pos.y, 14);
+      if (e.finisher) { fx.flash = .7; fx.shake = .6; fx.ring(V(e.d.x, .05, 0), c, 4, .8, true); fx.rocks(e.d.x, 30, 4.5); flourish(fx, elem, c, e.d.x, 1, 120); sfx('boom'); }
       sfx(heavy ? 'heavy' : 'punch');
-      if (e.counter) hud.note(e.a === match.f[0] ? 0 : 1, 'COUNTER');
+      if (e.counter) hud.note(e.a.i, 'COUNTER HIT');
     } else if (type === 'block') { fx.burst(e.pos, '#9fc8ff', 14, 2.5, .07, .25); fx.ring(e.pos, '#9fc8ff', .5, .22); sfx('block'); }
-    else if (type === 'parry') { fx.burst(e.pos, '#ffffff', 40, 4, .1, .4, 0); fx.ring(e.pos, '#ffffff', 1.3, .35); fx.flash = .18; sfx('parry'); hud.note(e.d === match.f[0] ? 0 : 1, 'PERFECT BLOCK'); }
+    else if (type === 'parry' || type === 'counter') { fx.burst(e.pos, '#ffffff', 40, 4, .1, .4, 0); fx.ring(e.pos, '#ffffff', 1.3, .35); fx.flash = .18; sfx('parry'); hud.note(e.d.i, type === 'parry' ? 'PERFECT BLOCK' : 'COUNTERED'); }
     else if (type === 'land') { fx.dust(e.f.x, e.hard ? 22 : 8); if (e.hard) { fx.shake = Math.max(fx.shake, .2); fx.rocks(e.f.x, 5, 2); sfx('thud'); } }
     else if (type === 'jump' || type === 'dodge') { fx.dust(e.f.x, 7, 1); sfx('whoosh', .3); }
-    else if (type === 'shot') sfx('fire');
-    else if (type === 'shotEnd') { const p = V(e.s.x, e.s.y, 0); fx.burst(p, '#ff6a1a', 50, 4, .16, .6, 1); fx.ring(p, '#ff8a2a', 1.4); fx.light(p, '#ff6a1a', 50); sfx('boom'); }
+    else if (type === 'shot') { sfx('energy'); if (e.p.style === 'wave') fx.dust(e.f.x + e.f.face * .7, 10); }
+    else if (type === 'shotEnd') { const p = V(e.s.x, e.s.p.style === 'wave' ? .4 : e.s.y, 0), big = e.s.p.style === 'nova' || e.s.p.big; fx.burst(p, e.s.color, big ? 110 : 45, big ? 6 : 4, .16, .6, 1); fx.ring(p, e.s.color, big ? 3 : 1.4); fx.light(p, e.s.color, big ? 90 : 45); sfx('boom'); }
+    else if (type === 'vanish') { snapshot(e.f, e.decoy ? 1.1 : .45); flourish(fx, e.f.move.elem, e.f.info.color, e.x, 1.1, 30); sfx('shadow'); }
+    else if (type === 'appear') { flourish(fx, e.f.move.elem, e.f.info.color, e.f.x, 1.1, 30); fx.ring(V(e.f.x, .03, 0), e.f.info.color, 1.4, .35, true); }
+    else if (type === 'area') {
+      const c = ELEM[e.m.elem], x = e.a.x + (e.z.pull ? e.a.face * e.z.pull : 0);
+      fx.ring(V(e.a.x, .05, 0), c, e.z.radius, .45, true); fx.ring(V(e.a.x, 1.1, 0), c, Math.min(2, e.z.radius * .5), .3); fx.light(V(x, 1.2, 0), c, 35);
+      flourish(fx, e.m.elem, c, x, 1, 50); fx.shake = Math.max(fx.shake, .3); sfx(e.m.elem); if (e.z.ground) { fx.rocks(e.a.x + e.a.face, 20, 4); for (let k = 1; k < 5; k++) fx.dust(e.a.x + e.a.face * k * .8, 10); }
+    } else if (type === 'buff') { hud.note(e.f.i, e.m.name.toUpperCase()); flourish(fx, e.m.elem, e.f.info.color, e.f.x, 1, 90); fx.flash = .35; sfx('awaken'); }
+    else if (type === 'slow') { warpT = e.m.slow.time; hud.note(e.o.i, 'SLOWED'); sfx('time'); }
+    else if (type === 'vortex') { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.3, r = 1.6; fx.spark(e.x + Math.cos(a) * r, 1.2 + Math.sin(a) * r, 0, -Math.cos(a) * 3, -Math.sin(a) * 3, 0, ELEM.dark, .16, .45); } }
+    else if (type === 'beam') { const m = e.m, x = e.f.x + e.f.face * .7; fx.beam(x, e.f.y + 1.3, e.f.face, m.beam.width, m.beam.dual ? ['#ffc23a', '#3aa0ff'] : [e.f.info.color], m.beam.dual); fx.shake = Math.max(fx.shake, .16); fx.light(V(x + e.f.face, 1.3, 0), e.f.info.color, 25); if (Math.random() < .08) sfx(m.elem); }
     else if (type === 'mark') fx.mark(e.x);
-    else if (type === 'bolt') { fx.lightning(e.x + (Math.random() - .5), 8, 0, e.x, 0, 0, .09, .3); fx.lightning(e.x, 6, -.2, e.x + .3, 0, .2, .03, .22); const p = V(e.x, .1, 0); fx.burst(p, '#6fdcff', 40, 5, .1, .5); fx.ring(V(e.x, .03, 0), '#6fdcff', 1.6, .4, true); fx.light(V(e.x, 1.2, 0), '#6fdcff', 90); fx.dust(e.x, 10); fx.rocks(e.x, 7); fx.shake = .3; fx.flash = .14; sfx('zap'); }
+    else if (type === 'bolt') { fx.lightning(e.x + (Math.random() - .5), 8, 0, e.x, 0, 0, .09, .3); fx.lightning(e.x, 6, -.2, e.x + .3, 0, .2, .03, .22); const p = V(e.x, .1, 0); fx.burst(p, '#8f7bff', 40, 5, .1, .5); fx.ring(V(e.x, .03, 0), '#8f7bff', 1.6, .4, true); fx.light(V(e.x, 1.2, 0), '#8f7bff', 90); fx.dust(e.x, 10); fx.rocks(e.x, 7); fx.shake = .3; fx.flash = .14; sfx('zap'); }
+    else if (type === 'beat') { sfx(/slash|thrust/.test(e.clip) ? 'swing' : 'whoosh'); snapshot(e.f, .25); }
     else if (type === 'cine') { slow = .25; w.fx.flash = .2; }
-    else if (type === 'dizzy') hud.note(e.f === match.f[0] ? 1 : 0, 'STUNNED');
+    else if (type === 'dizzy') hud.note(1 - e.f.i, 'STUNNED');
     else if (type === 'denied') { if (e.f === match.f[0]) hud.deny(); }
   }
 
@@ -309,8 +284,9 @@ function create(api, opts, env) {
       /* let the knockout play out in slow motion, then celebrate */
       if (pt < 1.4) match.step(dt, [still(), still()]);
       else for (const f of match.f) {
-        if (f === result.winner) { if (!f.celebrating) { f.celebrating = true; f.y = 0; f.anim.play(f === match.f[0] ? 'Chest_Open' : 'Yes', { fade: .25, loop: false }); hud.banner(`${f.info.name} WINS`); sfx('win'); } f.anim.update(dt); match.place(f); }
-        else { if (result.winner && result.how === 'time' && !f.celebrating) f.anim.play('crouch', { fade: .4 }); match.animate(f, dt); match.place(f); }
+        if (f === result.winner) { if (!f.celebrating) { f.celebrating = true; f.y = 0; f.z = 0; f.anim.play('victory', { fade: .25, loop: false }); hud.banner(`${f.info.name} WINS`); sfx('win'); } f.anim.update(dt); match.place(f); }
+        else if (result.winner && result.how === 'time') { f.y = 0; f.anim.play('defeat', { fade: .4, loop: false }); f.anim.update(dt); match.place(f); }
+        else { match.animate(f, dt); match.place(f); }
       }
       if (pt > 3.6) {
         const champ = match.f.find(f => f.wins >= rounds);
@@ -354,7 +330,7 @@ function create(api, opts, env) {
     const q = env.quality();
     if (q !== qualityName) {
       const rigs = match.f.map(f => f.rig); rigs.forEach(r => r.removeFromParent());
-      qualityName = q; w = buildWorld(q); w.fx.clear(); env.view.prepend(w.renderer.domElement); rigs.forEach(r => w.scene.add(r));
+      qualityName = q; const stageName = w.stage; w = buildWorld(q, stageName); w.fx.clear(); env.view.prepend(w.renderer.domElement); rigs.forEach(r => w.scene.add(r)); for (const c of chars) for (const g of c.ghosts) w.scene.add(g.rig);
     }
     const max = { high: 1.75, balanced: 1.25, performance: 1 }[qualityName], ratio = Math.min(max, window.devicePixelRatio || 1) * pr;
     w.renderer.setPixelRatio(ratio); w.renderer.setSize(cw, ch, false);
@@ -368,7 +344,8 @@ function create(api, opts, env) {
   boot();
   return {
     get match() { return match; }, get phase() { return phase; }, get clock() { return clock; }, get info() { return w?.renderer.info; },
-    view(width, height) { cw = Math.round(width); ch = Math.round(height); resized = true; return [cw, ch]; },
+    fxStep(dt) { time += dt; wind.time.value = time; w.fx.update(dt, w.camera, match.shots); },
+    view(width, height) { cw = env.view.clientWidth || Math.round(width); ch = env.view.clientHeight || Math.round(height); resized = true; return [cw, ch]; },
     update(real) {
       if (!match) return;
       if (slow > 0) slow -= real;
@@ -377,15 +354,25 @@ function create(api, opts, env) {
       time += dt;
       simulate(dt);
       w.fx.update(dt, w.camera, match.shots);
-      for (const f of match.f) {
-        const g = chars[f.id].glow, on = f.state === 'attack' && f.move.special;
-        g.value += ((on ? 1 : f.meter >= 100 ? .22 + Math.sin(time * 6) * .1 : 0) - g.value) * Math.min(1, dt * 6);
-        if (on && Math.random() < dt * 90) { const p = f.bones[Math.random() < .5 ? 'hand_r' : 'hand_l'].getWorldPosition(V(0, 0, 0)); w.fx.spark(p.x, p.y, p.z, (Math.random() - .5), Math.random() * 1.5, (Math.random() - .5), f.info.color, .11, .4, -1); if (f.id === 'nyra' && Math.random() < .3) w.fx.lightning(p.x, p.y, p.z, p.x + (Math.random() - .5), p.y + (Math.random() - .5), p.z, .012, .1); }
-      }
-      /* braziers and drifting embers */
+      wind.time.value = time;
+      match.f.forEach((f, i) => {
+        const c = chars[i], on = f.state === 'attack' && f.move.special;
+        c.glow.value += ((on || f.buff ? 1 : f.meter >= 100 ? .3 + Math.sin(time * 6) * .12 : 0) - c.glow.value) * Math.min(1, dt * 6);
+        for (const m of c.glows) m.emissiveIntensity = .6 + c.glow.value * 1.8;
+        /* cloth and long hair trail behind movement */
+        const vx = clamp((f.x - (f.lastX ?? f.x)) / Math.max(dt, 1e-3), -8, 8), vy = clamp((f.y - (f.lastY ?? f.y)) / Math.max(dt, 1e-3), -8, 8); f.lastX = f.x; f.lastY = f.y;
+        c.drag.value.lerp(V(0, -vy * .022, -Math.abs(vx) * .04 * Math.sign(vx * f.face)), Math.min(1, dt * 7));
+        if (on && Math.random() < dt * 90) { const p = f.bones[Math.random() < .5 ? 'hand_r' : 'hand_l'].getWorldPosition(V(0, 0, 0)); w.fx.spark(p.x, p.y, p.z, (Math.random() - .5), Math.random() * 1.5, (Math.random() - .5), f.info.color, .11, .4, -1); if (f.move.elem === 'lightning' && Math.random() < .3) w.fx.lightning(p.x, p.y, p.z, p.x + (Math.random() - .5), p.y + (Math.random() - .5), p.z, .012, .1); }
+        if (f.buff && Math.random() < dt * 60) w.fx.spark(f.x + (Math.random() - .5) * .8, f.y + Math.random() * .6, (Math.random() - .5) * .5, 0, 1.6 + Math.random() * 1.5, 0, f.info.color, .1, .6, -1);
+        if (on && f.move.ghost && (f.ghostT = (f.ghostT || 0) - dt) <= 0) { f.ghostT = .09; snapshot(f, .28); }
+        for (const g of c.ghosts) { if (g.life <= 0) continue; g.life -= dt; g.material.opacity = Math.max(0, g.life / g.max) * .42; g.rig.visible = g.life > 0; }
+        const b = w.blobs[i]; b.position.x = f.x; b.position.z = f.z; b.material.opacity = Math.max(.15, 1 - f.y * .5);
+      });
+      dimT = Math.max(0, dimT - dt); warpT = Math.max(0, warpT - dt);
+      /* braziers and drifting motes */
       for (const b of w.arena.fires) for (let i = 0; i < 2; i++) if (Math.random() < real * 40) w.fx.spark(b.x + (Math.random() - .5) * .3, b.y, b.z + (Math.random() - .5) * .3, (Math.random() - .5) * .25, .5 + Math.random(), 0, Math.random() < .6 ? '#ff5a10' : '#ffb030', .12 + Math.random() * .14, .35 + Math.random() * .5, -.5);
-      if (Math.random() < real * 14) w.fx.spark(cam.x + (Math.random() - .5) * 12, Math.random() * 4, -3 + Math.random() * 5, .35, -.12 + Math.random() * .3, 0, Math.random() < .5 ? '#ff9ab0' : '#ffa050', .035, 4);
-      if ((phase === 'fight' || phase === 'announce') && (beat -= real) <= 0) { beat += .5; sfx('drum', (this.step = (this.step || 0) + 1) % 8); }
+      if (Math.random() < real * 16) w.fx.spark(cam.x + (Math.random() - .5) * 12, Math.random() * 4, -3 + Math.random() * 5, .25, -.1 + Math.random() * .3, 0, w.arena.theme.mote[Math.random() < .5 ? 0 : 1], .035, 4);
+      if ((phase === 'fight' || phase === 'announce') && (beat -= real) <= 0) { beat += .25; sfx('music', [this.step = ((this.step || 0) + 1) % 32, ROSTER[match.f[1].id].universe]); }
     },
     draw() {
       if (!match) return;
@@ -398,7 +385,10 @@ function create(api, opts, env) {
       hud.update(match, clock, dt);
       if (w.composer) {
         const u = w.grade.uniforms, moving = match.f.some(f => f.state === 'attack' && f.move.special && f.move.lunge && f.t > f.move.lunge[0] && f.t < f.move.lunge[1]);
-        u.time.value = time; u.blur.value = lerp(u.blur.value, moving ? 1 : 0, .35); u.flash.value = w.fx.flash * .22; u.heat.value = w.fx.heat;
+        u.time.value = time; u.blur.value = lerp(u.blur.value, moving ? .6 : 0, .35);
+        let dash = 0; for (const f of match.f) if ((f.state === 'attack' && f.move.special && f.move.lunge && f.t > f.move.lunge[0] && f.t < f.move.lunge[1]) || f.state === 'dodge' && f.roll) dash += f.face * (f.move?.lunge?.[2] > 10 ? 1 : .5);
+        dashK = lerp(dashK, dash, .4); u.dash.value = dashK;
+        u.dim.value = lerp(u.dim.value, dimT > 0 ? dimK : 0, .12); u.warp.value = lerp(u.warp.value, warpT > 0 ? Math.min(1, warpT) * .8 : 0, .15); u.flash.value = w.fx.flash * .13; u.heat.value = w.fx.heat;
         const s = match.shots[0]; if (s) { const p = V(s.x, s.y, 0).project(w.camera); u.heatAt.value.set(p.x * .5 + .5, p.y * .5 + .5); }
         if (w.bokeh) { w.bokeh.enabled = dof > 0; if (dof) w.bokeh.uniforms.focus.value = dof; }
         w.composer.render();
@@ -414,10 +404,10 @@ function create(api, opts, env) {
     release() { for (const k in held) held[k] = false; Object.assign(touch, { x: 0, down: false, block: false, run: false }); press = []; run = false; hud.release(); },
     destroy() {
       dead = true; audio.hush();
-      if (match) for (const f of match.f) { f.anim.mixer.stopAllAction(); f.rig.removeFromParent(); chars[f.id].glow.value = 0; }
-      env.view.querySelector('.sel')?.remove(); w?.renderer.domElement.remove(); hud.destroy();
+      if (match) for (const f of match.f) { f.anim.mixer.stopAllAction(); f.rig.removeFromParent(); const c = chars[f.i]; c.glow.value = 0; for (const g of c.ghosts) { g.life = 0; g.rig.visible = false; g.rig.removeFromParent(); } }
+      env.view.querySelector('.sel')?.remove(); stage?.classList.remove('f3d-land'); w?.renderer.domElement.remove(); hud.destroy();
     },
   };
 }
 
-window.Fighter3D = { create, Brain };
+window.Fighter3D = { create, Brain, ROSTER };

@@ -2,16 +2,17 @@
 
 | What | Source | Licence |
 |---|---|---|
-| Base characters and hair (kael*.glb, nyra*.glb) | Quaternius, Universal Base Characters: https://quaternius.itch.io/universal-base-characters | CC0 1.0 |
+| Human base mesh, body and face morphs, rig weights (assets/fighters/*.glb) | MakeHuman / MPFB2: https://github.com/makehumancommunity/mpfb2 (see its LICENSE.ASSETS.md) | CC0 1.0 |
+| Animation skeleton (assets/fighters/*.glb, source/tools/skeleton.glb) | Quaternius, Universal Base Characters: https://quaternius.itch.io/universal-base-characters | CC0 1.0 |
 | Animations (moves1.glb) | Quaternius, Universal Animation Library: https://opengameart.org/content/universal-animation-library | CC0 1.0 |
 | Animations (moves2.glb) | Quaternius, Universal Animation Library 2: https://opengameart.org/content/universal-animation-library-2 | CC0 1.0 |
 | 3D engine (bundled in fighter3d.js) | three.js 0.188.0: https://threejs.org | MIT, notice below |
 
-The files were retrieved from a public mirror of these packs: https://github.com/Arod231/monomachia
-(commit 2ec419ed694dbf4ea2b7e0d67260d7f22c7915ba), then trimmed to the clips used and texture-compressed.
+The Quaternius files were retrieved from a public mirror of those packs: https://github.com/Arod231/monomachia
+(commit 2ec419ed694dbf4ea2b7e0d67260d7f22c7915ba), then trimmed and texture-compressed.
 
-Original to this project: fighter names and designs, costumes, the arena and its textures, visual effects,
-synthesised sounds, thumbnail, and the stance, walk, crouch, block, kick, uppercut, dodge and special poses.
+Made for this project: fighter names and designs, procedural hair, costumes, armour and textures, the arenas,
+visual effects, synthesised sounds and music, thumbnail, and the added stances and attack poses.
 
 ## three.js licence
 The MIT License

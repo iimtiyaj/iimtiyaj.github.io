@@ -50,6 +50,7 @@ const CSS = `
 @keyframes f3d-pulse{to{filter:brightness(1.7)}}
 @keyframes f3d-slam{from{opacity:0;transform:scale(2.2)}}
 @keyframes f3d-slide{from{opacity:0;transform:translateX(-40px)}}
+@media(orientation:portrait){#stage.f3d-land{.f3d-stick{width:108px;height:108px}.f3d-stick i{left:27px;top:27px}.f3d-pad{grid-template-columns:repeat(3,50px);gap:4px}.f3d-pad button{width:46px;height:44px}}}
 @media(prefers-reduced-motion:reduce){.f3d-hud *{animation:none!important}}
 `;
 
@@ -67,7 +68,7 @@ export function createHud(env, io) {
   stick.append(knob); stick.setAttribute('aria-label', 'Movement stick');
   let sid = null, wasUp = false;
   const move = e => {
-    const r = stick.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, m = Math.min(1, 44 / (Math.hypot(dx, dy) || 1));
+    const r = stick.getBoundingClientRect(), sx = e.clientX - r.left - r.width / 2, sy = e.clientY - r.top - r.height / 2, turned = stick.closest('.f3d-land') && matchMedia('(orientation: portrait)').matches, dx = turned ? sy : sx, dy = turned ? -sx : sy, m = Math.min(1, 44 / (Math.hypot(dx, dy) || 1));
     knob.style.transform = `translate(${dx * m}px,${dy * m}px)`;
     io.touch.x = Math.abs(dx) > 16 ? Math.sign(dx) : 0; io.touch.down = dy > 28; io.touch.run = Math.abs(dx) > 58;
     const up = dy < -34; if (up && !wasUp) io.press('jump'); wasUp = up;
@@ -107,7 +108,7 @@ export function createHud(env, io) {
     ready(fighters, faces, rounds) {
       load.remove();
       const top = el('div', 'f3d-top'), mid = el('div', 'f3d-mid'), tools = el('div', 'f3d-tools');
-      sides = fighters.map((f, i) => side(f, faces[f.id], i, rounds));
+      sides = fighters.map((f, i) => side(f, faces[i], i, rounds));
       clockEl = el('div', 'f3d-clock', '60');
       for (const [text, name, fn] of [['❚❚', 'Pause', io.pause], ['↻', 'Restart match', io.restart], ['🔊', 'Sound', () => { const on = env.toggleSound(); tools.lastChild.textContent = on ? '🔊' : '🔇'; }]]) {
         const b = el('button', '', text); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); fn(); }; tools.append(b);
@@ -117,14 +118,14 @@ export function createHud(env, io) {
       banner = el('div', 'f3d-banner'); banner.setAttribute('aria-live', 'polite');
       for (let i = 0; i < 2; i++) { combos[i] = el('div', 'f3d-combo f3d-s' + i); notes[i] = el('div', 'f3d-note f3d-s' + i); }
       root.append(top, banner, ...combos, ...notes);
-      if (!env.touch()) { const help = el('div', 'f3d-help', 'A D move · W jump · S crouch · J K punch · U I kick · L block · Space dodge · O special · H ultimate (full bar)'); root.append(help); setTimeout(() => help.remove(), 12000); }
+      if (!env.touch()) { const help = el('div', 'f3d-help', 'A D move · W jump · S crouch · J K punch · U I kick · L block · Space dodge · O special · S+O second special · H ultimate (full bar)'); root.append(help); setTimeout(() => help.remove(), 12000); }
     },
     layout(w, h) { root.classList.toggle('f3d-narrow', w < 560); root.classList.toggle('f3d-short', h < 420); },
     intro(f, i) {
       if (f === introFighter) return; introFighter = f; card?.remove(); card = null;
       if (!f) return;
       card = el('div', 'f3d-card' + (i ? ' r' : '')); card.style.setProperty('--c', f.info.color);
-      card.append(el('strong', '', f.info.name), el('span', '', `${f.info.title} · ${f.info.sn}`)); root.append(card);
+      card.append(el('strong', '', f.info.name), el('span', '', `${f.info.title} · ${f.info.moves.ult.name}`)); root.append(card);
     },
     banner(text) { if (!banner || text === bannerText) return; bannerText = text; banner.replaceChildren(); if (text) banner.append(el('span', '', text)); },
     note(i, text) { notes[i].textContent = text; noteT[i] = 1; },
