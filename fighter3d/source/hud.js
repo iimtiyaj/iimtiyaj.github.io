@@ -51,6 +51,8 @@ const CSS = `
 @keyframes f3d-slam{from{opacity:0;transform:scale(2.2)}}
 @keyframes f3d-slide{from{opacity:0;transform:translateX(-40px)}}
 @media(orientation:portrait){#stage.f3d-land{.f3d-stick{width:108px;height:108px}.f3d-stick i{left:27px;top:27px}.f3d-pad{grid-template-columns:repeat(3,50px);gap:4px}.f3d-pad button{width:46px;height:44px}}}
+/* phones: the top bar already has pause and sound (restart is in the pause menu), so free the view */
+@media(pointer:coarse) and (max-height:500px),(pointer:coarse) and (max-width:500px){.f3d-tools{display:none}.f3d-pad button.s{font-size:.54rem;padding:0}#stage.f3d-land .bar{padding-block:2px}#stage.f3d-land .bar button{min-height:38px}}
 @media(prefers-reduced-motion:reduce){.f3d-hud *{animation:none!important}}
 `;
 

@@ -43,7 +43,8 @@ const CSS = `
 .f3s.vs .side small{display:block;font:700 11px Inter,sans-serif;letter-spacing:.2em;color:var(--c);text-transform:uppercase}
 @keyframes f3s-in{from{transform:translateX(-60%);opacity:0}}@keyframes f3s-in2{from{transform:translateX(60%);opacity:0}}
 @media(max-width:600px){#stage:not(.f3d-land) .f3s .body{grid-template-columns:1fr;grid-template-rows:42% 1fr}}
-@media(max-height:460px){.f3s nav button small{display:none}.f3s nav button{padding:4px}.f3s .body{padding:5px 8px;gap:6px}.f3s .foot{padding:0 8px 5px}.f3s .foot button{padding:6px}.f3s .row canvas{aspect-ratio:1.5;object-fit:contain}}
+@media(max-height:460px){.f3s nav button small{display:none}.f3s nav button{padding:4px}.f3s .body{padding:5px 8px;gap:6px}.f3s .foot{padding:0 8px 5px}.f3s .foot button{padding:6px}.f3s .row canvas{aspect-ratio:1.1;object-fit:contain}}
+@media(orientation:portrait){#stage.f3d-land{.bar{padding-block:2px}.bar button{min-height:38px}.f3s nav button small{display:none}.f3s nav button{padding:4px}.f3s .body{padding:5px 8px;gap:6px}.f3s .foot{padding:0 8px 5px}.f3s .foot button{padding:6px}.f3s .row canvas{aspect-ratio:1.1;object-fit:contain}}}
 @media(prefers-reduced-motion:reduce){.f3s *{animation:none!important;transition:none!important}}
 `;
 const faces = new Map();

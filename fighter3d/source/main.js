@@ -305,7 +305,7 @@ function create(api, opts, env) {
     const [a, b] = match.f, c = w.camera, aspect = cw / ch;
     c.fov = 34;
     const half = Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * aspect, sep = Math.abs(a.x - b.x);
-    let tx = (a.x + b.x) / 2, td = clamp((sep + 1.9) / 2 / half, 4.7, 17), ty = 1.35, ly = env.touch() && aspect > 1 ? .7 : .98, lx = tx, k = 6, dof = 0;
+    let tx = (a.x + b.x) / 2, td = clamp((sep * (env.touch() && aspect > 1 ? 1.4 : 1) + 1.9) / 2 / half, 4.7, 17), ty = 1.35, ly = env.touch() && aspect > 1 ? .7 : .98, lx = tx, k = 6, dof = 0;
     if (phase === 'intro' && pt < 4) {
       const f = match.f[pt < 2 ? 0 : 1], u = (pt % 2) / 2;
       td = lerp(2.7, 3.2, u) * Math.max(1, .8 / aspect); tx = f.x + f.face * (1.5 - u * .7); ty = 1.25 + u * .2; lx = f.x; ly = 1.15; k = 40; dof = td;
